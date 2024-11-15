@@ -1,0 +1,13 @@
+#!/usr/bin/env python
+# -*- coding:utf-8 -*-
+
+from flask_restful import Api
+
+from . import pptbase_blueprint
+from api_1_0.pptBaseResource.pptBaseResource import PptBaseResource
+from api_1_0.pptBaseResource.pptBaseOtherResource import PptBaseOtherResource
+
+api = Api(pptbase_blueprint)
+
+api.add_resource(PptBaseResource, '/pptBase/<ppt_id>', '/pptBase', endpoint='PptBase')
+

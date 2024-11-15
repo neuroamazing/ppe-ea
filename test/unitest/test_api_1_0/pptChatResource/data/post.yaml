@@ -1,0 +1,23 @@
+- name: pptChat添加接口
+  request:
+    method: post
+    url: /api_1_0/pptChat
+    headers:
+      token: token
+    data:
+      auto_id: 
+      chat_parent_id: 
+      chat_id: 
+      content: 
+      response: 
+      doc_location: 
+      create_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+    - eq:
+        - code
+        - "2000"
+    

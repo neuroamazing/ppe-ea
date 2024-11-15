@@ -1,0 +1,19 @@
+-
+  module_name: pptGenService
+  class_name: pptGenService
+  function_name: xxx
+  params:
+      auto_id: 
+      gen_id: 
+      ppt_id: 
+      template_id: 
+      location: 
+      create_time: 
+      update_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    

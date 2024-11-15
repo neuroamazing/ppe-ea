@@ -1,0 +1,21 @@
+- name: resource修改接口
+  request:
+    method: put
+    url: /api_1_0/resource
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      resource_id: 
+      user_id: 
+      location: 
+      resource_type: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

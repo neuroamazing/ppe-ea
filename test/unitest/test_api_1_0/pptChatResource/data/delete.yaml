@@ -1,0 +1,21 @@
+- name: pptChat删除接口
+  request:
+    method: delete
+    url: /api_1_0/pptChat
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      chat_parent_id: 
+      chat_id: 
+      content: 
+      response: 
+      doc_location: 
+      create_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

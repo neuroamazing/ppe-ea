@@ -1,0 +1,13 @@
+#!/usr/bin/env python
+# -*- coding:utf-8 -*-
+
+from flask_restful import Api
+
+from . import resource_blueprint
+from api_1_0.resourceResource.resourceResource import ResourceResource
+from api_1_0.resourceResource.resourceOtherResource import ResourceOtherResource
+
+api = Api(resource_blueprint)
+
+api.add_resource(ResourceResource, '/resource/<resource_id>', '/resource', endpoint='Resource')
+

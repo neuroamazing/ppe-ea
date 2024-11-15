@@ -1,0 +1,18 @@
+-
+  module_name: resourceService
+  class_name: resourceService
+  function_name: xxx
+  params:
+      auto_id: 
+      resource_id: 
+      user_id: 
+      location: 
+      resource_type: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    

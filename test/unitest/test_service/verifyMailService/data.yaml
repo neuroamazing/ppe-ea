@@ -1,0 +1,17 @@
+-
+  module_name: verifyMailService
+  class_name: verifyMailService
+  function_name: xxx
+  params:
+      auto_id: 
+      mail_verify_id: 
+      mail_verify_code: 
+      mail: 
+      is_deleted: 
+      create_time: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    

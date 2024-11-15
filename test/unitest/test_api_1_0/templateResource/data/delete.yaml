@@ -1,0 +1,22 @@
+- name: template删除接口
+  request:
+    method: delete
+    url: /api_1_0/template
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      template_id: 
+      user_id: 
+      cover_pic: 
+      location: 
+      is_system: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

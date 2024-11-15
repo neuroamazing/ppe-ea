@@ -1,0 +1,19 @@
+-
+  module_name: templateService
+  class_name: templateService
+  function_name: xxx
+  params:
+      auto_id: 
+      template_id: 
+      user_id: 
+      cover_pic: 
+      location: 
+      is_system: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    
