@@ -40,6 +40,7 @@ class SsoUserOtherResource(Resource):
         parser = reqparse.RequestParser()
         parser.add_argument('account', location='form', required=True, help='account参数类型不正确或缺失')
         parser.add_argument('password', location='form', required=True, help='password参数类型不正确或缺失')
+        parser.add_argument('email', location='form', required=True, help='email参数类型不正确或缺失')
 
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)
@@ -107,7 +108,6 @@ class SsoUserOtherResource(Resource):
 
     # 修改密码
     @classmethod
-    @verify_operator([0, 1, 2])
     def change_password(cls):
         # 接参数并校验
         parser = reqparse.RequestParser()
