@@ -10,12 +10,9 @@ import datetime
 import mimetypes
 import os
 
-import oss2
-import pandas as pd
 from flask import current_app, jsonify, Response
 from werkzeug.datastructures import FileStorage
 
-from common.oss.aliyunOssFactory import AliyunOssFactory
 from utils.generate_id import GenerateID
 from utils.loggings import loggings
 from utils.response_code import RET, error_map_EN
@@ -102,45 +99,6 @@ class CommonService:
                 return None
             return f"{current_app.config['PARENT_FILE_NAME']}/{parent_path}"
 
-    @classmethod
-    def save_upload_pic_to_oss(cls, pic):
-        """
-            保存图片到阿里云oss对象存储
-        :param pic: form中读取的图片
-        :return: 文件路径，是否为文件夹（boolean）
-        """
-        if len(pic) == 1:
-            pic = pic[0]
-            aliyun_oss = AliyunOssFactory.get_aliyun_pic_oss()
-            res = aliyun_oss.upload_file(pic)
-            if res['code'] == RET.OK:
-                return res['data']
-            else:
-                return None
-        else:
-            from utils.generate_id import GenerateID
-            current_time = datetime.datetime.now()
-            parent_path = f'{current_time.year}/{current_time.month}/{GenerateID.create_random_id()}'
-            aliyun_oss = AliyunOssFactory.get_aliyun_pic_oss()
-            for p in pic:
-                res = aliyun_oss.upload_file(p, parent_path)
-                if res['code'] != RET.OK:
-                    return None
-            return parent_path
-
-    @classmethod
-    def get_pic_from_oss(cls, PicFileName):
-        """
-            获取oss图片
-            :param PicFileName: json格式数组，包含文件名
-            :return: base64编码图片
-        """
-        aliyun_oss = AliyunOssFactory.get_aliyun_pic_oss()
-        res = aliyun_oss.get_pic_by_filename(PicFileName=PicFileName)
-        if res['code'] == RET.OK:
-            return {"code": res['code'], "message": res['message'], "data": {"url": res['data']}}
-        else:
-            return {"code": res['code'], "message": res['message'], "data": {"error": res['error']}}
 
     @classmethod
     def save_upload_file_to_filesystem(cls, file, prefix_dir):
@@ -175,23 +133,6 @@ class CommonService:
             return None
 
     @classmethod
-    def save_upload_file_to_oss(cls, file):
-        """
-            保存文件到阿里云oss对象存储
-        :param file: form中读取的文件
-        :return:
-        """
-        from utils.generate_id import GenerateID
-        current_time = datetime.datetime.now()
-        parent_path = f'{current_time.year}/{current_time.month}/{GenerateID.create_random_id()}'
-        aliyun_oss = AliyunOssFactory.get_aliyun_file_oss()
-        for f in file:
-            res = aliyun_oss.upload_file(f, parent_path)
-            if res['code'] != RET.OK:
-                return None
-        return parent_path
-
-    @classmethod
     def download_local_file(cls, file_name, file_url):
         """
             下载本地存储的文件
@@ -220,35 +161,6 @@ class CommonService:
             loggings.exception(1, e)
             jsonify(code=RET.IOERR, message='文件读取错误', data={'error': '文件读取错误'})
 
-    @classmethod
-    def download_oss_file(cls, file_name, file_url):
-        """
-            下载阿里云oss对象存储的文件
-        :param file_name: 文件名
-        :param file_url: 文件url
-        :return:
-        """
-        aliyun_oss = AliyunOssFactory.get_aliyun_file_oss()
-        file_stream_info = aliyun_oss.get_file_bytes(file_url)
-        if file_stream_info['code'] != RET.OK:
-            return jsonify(code=file_stream_info['code'], message=file_stream_info['message'],
-                           data=file_stream_info['error'])
-        response = Response(file_stream_info['data'])
-        mime_type = mimetypes.guess_type(file_url)[0]
-        response.headers['Content-Type'] = mime_type
-        response.headers['Content-Disposition'] = 'attachment; filename={}'.format(
-            file_name.encode('UTF-8').decode('latin1'))
-        return response
-
-    @classmethod
-    def save_upload_pd(cls, data: pd.DataFrame, project_dir: str, path: str):
-        """上传pandas数据进行存储
-        :return:
-        """
-        if current_app.config['FILE_STORAGE'] == 'local':
-            return cls.save_upload_pd_to_filesystem(data, project_dir, path)
-        elif current_app.config['FILE_STORAGE'] == 'oss':
-            return cls.save_upload_pd_to_oss(data, project_dir, path)
 
     @classmethod
     def save_upload_pd_to_filesystem(cls, data: pd.DataFrame, project_dir: str, path: str):
@@ -265,18 +177,6 @@ class CommonService:
         elif suffix == "xlsx" or suffix == "xls":
             data.to_excel(os.path.join(project_dir, save_path), index=False)
         return save_path.replace('\\', '/')
-
-    @classmethod
-    def save_upload_pd_to_oss(cls, data: pd.DataFrame, project_dir: str, path: str):
-        save_path = cls.save_upload_pd_to_filesystem(data, project_dir, path)
-        aliyun_oss = AliyunOssFactory.get_aliyun_file_oss()
-        if aliyun_oss:
-            res = aliyun_oss.upload_file(FileStorage(open(os.path.join(project_dir, save_path), 'rb')))
-            os.remove(os.path.join(project_dir, save_path))
-            if res['code'] == RET.OK:
-                return res['data']
-
-        return None
 
     @classmethod
     def get_upload_pd(cls, project_path: str, data_path: str, **kwargs):
@@ -296,41 +196,6 @@ class CommonService:
                 elif current_app.config['FILE_STORAGE'] == 'oss':
                     return cls.get_upload_oss_pd(project_path, data_path)
 
-    @classmethod
-    def get_upload_pd_from_file(cls, project_path: str, data_path: str):
-        """
-            获取的文件 转为pandas
-        :return:
-        """
-        path = os.path.join(project_path, data_path)
-        if data_path.endswith("csv"):
-            data = pd.read_csv(path)
-        elif data_path.endswith("xlsx") or data_path.endswith("xls"):
-            data = pd.read_excel(path)
-        else:
-            return None
-        return data
-
-    @classmethod
-    def get_upload_oss_pd(cls, project_path: str, data_path: str):
-        """
-            下载阿里云oss对象存储的文件
-        :param data_path: 文件url
-        :return:
-        """
-        aliyun_oss = AliyunOssFactory.get_aliyun_file_oss()
-        file_stream_info = aliyun_oss.get_file_bytes(data_path)
-        if file_stream_info['code'] != RET.OK:
-            return None
-        data = file_stream_info['data']
-        suffix = data_path.split('.')[-1]
-        if suffix == 'xlsx' or suffix == 'xls':
-            data = pd.read_excel(data)
-        elif suffix == 'csv':
-            data = pd.read_excel(data)
-        else:
-            return None
-        return data
 
     @classmethod
     def get_upload_plot(cls, project_path: str, data_path: str, **kwargs):
@@ -371,19 +236,6 @@ class CommonService:
             return data
 
     @classmethod
-    def get_upload_plot_from_oss(cls, project_path: str, data_path: str):
-        """
-            获取阿里云oss对象存储的图片
-        :param data_path: 文件url
-        :return:
-        """
-        aliyun_oss = AliyunOssFactory.get_aliyun_file_oss()
-        file_stream_info = aliyun_oss.get_file_bytes(data_path)
-        if file_stream_info['code'] != RET.OK:
-            return None
-        return file_stream_info['data']
-
-    @classmethod
     def get_upload_file_list(cls, project_path: str, data_path: str, **kwargs):
         """
             获取文件列表
@@ -416,17 +268,4 @@ class CommonService:
         """
         path = os.path.join(project_path, data_path)
         file_list = os.listdir(path.replace('\\', '/'))
-        return file_list
-
-    @classmethod
-    def get_upload_file_list_from_oss(cls, project_path: str, data_path: str):
-        """
-            获取阿里云oss对象存储的图片
-        :param data_path: 文件url
-        :return:
-        """
-        aliyun_oss = AliyunOssFactory.get_aliyun_file_oss()
-        file_list = []
-        for obj in oss2.ObjectIteratorV2(aliyun_oss, prefix=data_path):
-            file_list.append(obj.key)
         return file_list
