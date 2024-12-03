@@ -24,7 +24,7 @@ class UserTokenService:
         生成新的token
         :param _userid:用户id
         :param _username:用户name
-        :param _usertype: 用户type 1——学生 2——教师 3——企业用户
+        :param _usertype: 用户type
         :return: token
         """
         # header

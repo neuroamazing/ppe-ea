@@ -29,7 +29,7 @@ class ApiKeyResource(Resource):
         parser = reqparse.RequestParser()
         parser.add_argument('auto_id', location='args', required=False, help='auto_id参数类型不正确或缺失')
         parser.add_argument('key_id', location='args', required=False, help='key_id参数类型不正确或缺失')
-        parser.add_argument('user_id', location='args', required=False, help='user_id参数类型不正确或缺失')
+        parser.add_argument('user_id', location='args', required=True, help='user_id参数类型不正确或缺失')
         
         parser.add_argument('Page', location='args', required=False, help='Page参数类型不正确或缺失')
         parser.add_argument('Size', location='args', required=False, help='Size参数类型不正确或缺失')
@@ -65,12 +65,9 @@ class ApiKeyResource(Resource):
             return jsonify(code=RET.NODATA, message='primary key missed', error='primary key missed')
 
         parser = reqparse.RequestParser()
-        parser.add_argument('user_id', location='form', required=False, help='user_id参数类型不正确或缺失')
         parser.add_argument('content', location='form', required=False, help='content参数类型不正确或缺失')
         parser.add_argument('chat_model', location='form', required=False, help='chat_model参数类型不正确或缺失')
         parser.add_argument('settings', location='args', required=False, help='content参数类型不正确或缺失')
-        parser.add_argument('update_time', location='form', required=False, help='update_time参数类型不正确或缺失')
-        parser.add_argument('create_time', location='form', required=False, help='create_time参数类型不正确或缺失')
         
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)
@@ -101,9 +98,9 @@ class ApiKeyResource(Resource):
             res = ApiKeyController.add_list(**kwargs)
 
         else:
-            parser.add_argument('user_id', location='form', required=False, help='user_id参数类型不正确或缺失')
+            parser.add_argument('user_id', location='form', required=True, help='user_id参数类型不正确或缺失')
             parser.add_argument('content', location='form', required=True, help='content参数类型不正确或缺失')
-            parser.add_argument('chat_model', location='form', required=False, help='chat_model参数类型不正确或缺失')
+            parser.add_argument('chat_model', location='form', required=True, help='chat_model参数类型不正确或缺失')
             parser.add_argument('settings', location='args', required=False, help='content参数类型不正确或缺失')
             parser.add_argument('update_time', location='form', required=False, help='update_time参数类型不正确或缺失')
             parser.add_argument('create_time', location='form', required=False, help='create_time参数类型不正确或缺失')

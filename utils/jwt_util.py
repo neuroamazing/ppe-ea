@@ -27,7 +27,6 @@ class JwtToken(object):
             'exp': datetime.utcnow() + timedelta(seconds=expires_in)
         }
         payload.update(data)
-        print(payload)
 
         token = jwt.encode(header=header, payload=payload, key=key).decode("ascii")
 

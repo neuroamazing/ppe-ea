@@ -17,6 +17,7 @@ class SsoUser(BaseModel):
     user_type = db.Column(db.Integer, server_default=db.FetchedValue(), info='用户类型：\\r\\n0- 普通用户 1- 管理员 2- 超级管理员')
     open_id = db.Column(db.String(50, 'utf8mb4_0900_ai_ci'), info='微信登录的open_id')
     head_pic = db.Column(db.String(255, 'utf8mb4_0900_ai_ci'), info='头像url')
+    key_id = db.Column(db.String(20, 'utf8mb4_0900_ai_ci'), info='API KEY ID')
     status = db.Column(db.Integer, server_default=db.FetchedValue(), info='账号状态 0- 有效 1-冻结')
     is_deleted = db.Column(db.Integer, nullable=False, server_default=db.FetchedValue(), info='是否删除')
     create_time = db.Column(db.DateTime, nullable=False, server_default=db.FetchedValue(), info='创建记录时间')
