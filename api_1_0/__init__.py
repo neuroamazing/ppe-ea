@@ -47,3 +47,7 @@ def init_router(app):
     # ssoUser blueprint register
     from api_1_0.ssoUserResource import ssouser_blueprint
     app.register_blueprint(ssouser_blueprint, url_prefix="/api_1_0")
+
+    # apiKey blueprint register
+    from api_1_0.apiKeyResource import apikey_blueprint
+    app.register_blueprint(apikey_blueprint, url_prefix="/api_1_0")
