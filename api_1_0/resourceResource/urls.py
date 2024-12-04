@@ -10,6 +10,8 @@ from api_1_0.resourceResource.resourceOtherResource import ResourceOtherResource
 api = Api(resource_blueprint)
 
 api.add_resource(ResourceResource, '/resource/<resource_id>', '/resource', endpoint='Resource')
-@resource_blueprint.route('/upload_user', methods=['POST'], endpoint='Resource')
-def upload():
-    return ResourceOtherResource.upload_user()
+
+
+@resource_blueprint.route('/upload-resource', methods=['POST'], endpoint='UploadResource')
+def upload_resource():
+    return ResourceOtherResource.upload_resource()

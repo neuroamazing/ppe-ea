@@ -1,19 +1,26 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
 
-from flask_restful import Resource
+from flask_restful import Resource, reqparse
 from flask import Flask, request, jsonify
-from service import resourceService
+from service.resourceService import ResourceService
+from utils import commons
+
 
 class ResourceOtherResource(Resource):
-	@classmethod
-	def upload_user(cls):
-		file = request.files['file']  # 获取上传的文件
-		user_id = request.form['user_id']  # 获取用户ID
+    @classmethod
+    def upload_resource(cls):
 
-		# 调用添加或更新资源方法
-		resource_id, action = resourceService.add_or_update_resource(user_id, file)
+        parser = reqparse.RequestParser()
+        parser.add_argument('user_id', location='form', required=True, help='user_id参数类型不正确或缺失')
+        parser.add_argument('resource_id', location='form', required=False, help='resource_id参数类型不正确或缺失')
 
-		return jsonify({"resource_id": resource_id, "action": action})
+        kwargs = parser.parse_args()
+        kwargs = commons.put_remove_none(**kwargs)
 
-	pass
+        kwargs['file'] = request.files['file']
+
+        # 调用添加或更新资源方法
+        res = ResourceService.add_or_update_resource(**kwargs)
+
+        return jsonify(code=res['code'], message=res['message'], data=res['data'])
