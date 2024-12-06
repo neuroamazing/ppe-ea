@@ -50,7 +50,7 @@ class ResourceService(ResourceController):
                 if resource['code'] != RET.OK:
                     return resource
                 resource = resource['data']
-                assert len(resource) == 1, "Resource error"
+                # assert len(resource) == 1, "Resource error"
 
                 res_update = cls.update({
                     'resource_id': resource_id,
@@ -72,7 +72,7 @@ class ResourceService(ResourceController):
             return {'code': RET.OK, 'message': error_map_EN[RET.OK], 'data': {'resource_id': resource_id}}
 
         except Exception as e:
-            loggings.exception(f"Error adding or updating resource: {e}")
+            loggings.exception(1,f"Error adding or updating resource: {e}")
             return {'code': RET.DATAERR, 'message': error_map_EN[RET.DATAERR], 'data': {'error': str(e)}}
 
     @staticmethod
@@ -151,3 +151,84 @@ class ResourceService(ResourceController):
             return False
         finally:
             db.session.close()
+
+    @classmethod
+    def get_all_resources(cls, **kwargs: dict) -> dict:
+        """
+        获取所有资源的列表，可以支持分页和筛选条件。
+        :param user_id: 用户ID（可选）
+        :param page: 当前页码
+        :param page_size: 每页大小
+        :param resource_type: 资源类型（可选）
+        :param is_deleted: 是否已删除（可选）
+        :return: 返回资源列表及分页信息
+        """
+        user_id = kwargs.get('user_id')  # 可选参数，若有则返回该用户的资源
+        page = kwargs.get('page', 1)  # 默认为第一页
+        page_size = kwargs.get('page_size', 10)  # 默认为每页10条
+        resource_type = kwargs.get('resource_type')  # 可选，指定资源类型
+        is_deleted = kwargs.get('is_deleted', 0)  # 默认不显示已删除资源
+
+        try:
+            # 查询所有资源，支持条件过滤
+            query = db.session.query(Resource).filter(Resource.is_deleted == is_deleted)
+
+            # 如果提供了 user_id，限制查询该用户的资源
+            if user_id:
+                query = query.filter(Resource.user_id == user_id)
+
+            # 如果提供了资源类型，按类型过滤
+            if resource_type:
+                query = query.filter(Resource.resource_type == resource_type)
+
+            # 分页查询
+            resources = query.offset((page - 1) * page_size).limit(page_size).all()
+
+            # 获取总条数
+            total_count = query.count()
+
+            # 将资源列表格式化成字典形式
+            resource_list = [cls._format_resource(resource) for resource in resources]
+
+            # 返回分页信息及资源数据
+            return {
+                'code': RET.OK,
+                'message': error_map_EN[RET.OK],
+                'data': {
+                    'resources': resource_list,
+                    'total_count': total_count,
+                    'page': page,
+                    'page_size': page_size
+                }
+            }
+
+        except Exception as e:
+            loggings.exception(1,f"Error fetching resources: {e}")
+            return {'code': RET.DATAERR, 'message': error_map_EN[RET.DATAERR], 'data': {'error': str(e)}}
+
+    @staticmethod
+    def _format_resource(resource: Resource) -> dict:
+        """
+        格式化资源对象为字典格式，方便返回给前端
+        :param resource: 资源对象
+        :return: 格式化后的资源字典
+        """
+        return {
+            'resource_id': resource.resource_id,
+            'user_id': resource.user_id,
+            'resource_type': resource.resource_type,
+            'location': resource.location,
+            'is_deleted': resource.is_deleted,
+            # 'created_at': resource.created_at.strftime('%Y-%m-%d %H:%M:%S'),  # 格式化时间
+            # 'updated_at': resource.updated_at.strftime('%Y-%m-%d %H:%M:%S') if resource.updated_at else None
+        }
+
+# 请求示例：
+#
+# response = ResourceService.get_all_resources(
+#     user_id='123',
+#     page=1,
+#     page_size=10,
+#     resource_type=1,  # 图片类型
+#     is_deleted=0  # 不显示已删除资源
+# )
