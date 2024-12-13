@@ -15,3 +15,9 @@ api.add_resource(ResourceResource, '/resource/<resource_id>', '/resource', endpo
 @resource_blueprint.route('/upload-resource', methods=['POST'], endpoint='UploadResource')
 def upload_resource():
     return ResourceOtherResource.upload_resource()
+
+
+@resource_blueprint.route('/look-resource', methods=['GET'], endpoint='LookResource')
+def look_resource():
+    return ResourceOtherResource.look_resource()
+
