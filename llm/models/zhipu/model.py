@@ -40,4 +40,7 @@ class ZhiPuModel:
             max_tokens=self.max_tokens if max_tokens is None else max_tokens,
             temperature=self.temperature if temperature is None else temperature,
         )
+        if stream:
+            return response
+
         return response.choices[0].message

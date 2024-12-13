@@ -11,3 +11,7 @@ api = Api(pptchat_blueprint)
 
 api.add_resource(PptChatResource, '/ppt-chat/<auto_id>', '/ppt-chat', endpoint='PptChat')
 
+
+@pptchat_blueprint.route('/ppt-chat/conversation-basic', methods=['POST'], endpoint='PptChatConversationBasic')
+def chat_ppt_framework_basic():
+    return PptChatOtherResource.chat_ppt_framework_basic()
