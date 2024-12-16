@@ -39,7 +39,6 @@ class ResourceService(ResourceController):
             # 获取文件扩展名并确定资源类型
             file_extension = os.path.splitext(file.filename)[1].lower()
             resource_type = cls._get_resource_type(file_extension)
-
             # 生成文件的存储路径
             file_location = cls.get_file_location(user_id, file_extension)
             file.save(file_location)

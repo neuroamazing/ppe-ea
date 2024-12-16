@@ -11,3 +11,6 @@ api = Api(pptbase_blueprint)
 
 api.add_resource(PptBaseResource, '/pptBase/<ppt_id>', '/pptBase', endpoint='PptBase')
 
+@pptbase_blueprint.route('/download-ppt', methods=['GET'], endpoint='DownlodePpt')
+def download_ppt():
+    return PptBaseOtherResource.download_ppt()
