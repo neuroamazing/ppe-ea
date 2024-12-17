@@ -5,6 +5,7 @@ from flask_restful import Resource, reqparse
 from flask import Flask, request, jsonify
 from service.resourceService import ResourceService
 from utils import commons
+from utils.response_code import RET
 
 
 class ResourceOtherResource(Resource):
@@ -33,15 +34,18 @@ class ResourceOtherResource(Resource):
         """
         # 解析请求参数
         parser = reqparse.RequestParser()
-        parser.add_argument('user_id', location='form', required=False, help='user_id 参数类型不正确或缺失')
-        parser.add_argument('resource_id', location='form', required=False, help='resource_id 参数类型不正确或缺失')
-        parser.add_argument('page', location='form', type=int, default=1, help='分页的页码，默认为1')
-        parser.add_argument('page_size', location='form', type=int, default=10, help='每页数据量，默认为10')
-        parser.add_argument('resource_type', location='form', type=int, help='资源类型，用于过滤图片、视频等')
-        parser.add_argument('is_deleted', location='form', type=int, default=0, help='是否已删除，默认为0（未删除）')
+        parser.add_argument('user_id', location='args', required=False, help='user_id 参数类型不正确或缺失')
+        parser.add_argument('resource_id', location='args', required=False, help='resource_id 参数类型不正确或缺失')
+        parser.add_argument('page', location='args', type=int, default=1, help='分页的页码，默认为1')
+        parser.add_argument('page_size', location='args', type=int, default=10, help='每页数据量，默认为10')
+        parser.add_argument('resource_type', location='args', type=int, help='资源类型，用于过滤图片、视频等')
+        parser.add_argument('is_deleted', location='args', type=int, default=0, help='是否已删除，默认为0（未删除）')
 
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)  # 去除空值
+        # user_id 校验
+        if 'user_id' in kwargs and not kwargs['user_id']:
+            return jsonify(code=RET.PARAMERR, message="缺少 user_id 参数", data={})
         # 调用 ResourceService 获取资源列表
         res = ResourceService.get_all_resources(**kwargs)
         return jsonify(code=res['code'], message=res['message'], data=res['data'])

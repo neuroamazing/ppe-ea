@@ -18,8 +18,8 @@ class PptBaseOtherResource(Resource):
         """
 		# 解析请求参数
 		parser = reqparse.RequestParser()
-		parser.add_argument('user_id', location='form', required=True, help='user_id 参数类型不正确或缺失')
-		parser.add_argument('ppt_id', location='form', required=True, help='ppt_id 参数类型不正确或缺失')
+		parser.add_argument('user_id', location='args', required=True, help='user_id 参数类型不正确或缺失')
+		parser.add_argument('ppt_id', location='args', required=True, help='ppt_id 参数类型不正确或缺失')
 
 		kwargs = parser.parse_args()
 

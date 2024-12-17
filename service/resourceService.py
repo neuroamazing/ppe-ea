@@ -1,15 +1,12 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
 import os
-import shutil
-import uuid
 import logging
 from datetime import datetime
 from typing import List
 
 from models import db
 from utils.generate_id import GenerateID
-from sqlalchemy import create_engine
 from models.resource import Resource
 from controller.resourceController import ResourceController
 from utils.loggings import loggings
@@ -21,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 
 class ResourceService(ResourceController):
-    upload_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'uploads')
-
+    upload_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'uploads', 'resource')
+    upload_base = os.path.join('uploads', 'resource')
     @classmethod
     def add_or_update_resource(cls, **kwargs: dict) -> dict:
         """
@@ -43,22 +40,22 @@ class ResourceService(ResourceController):
             file_location = cls.get_file_location(user_id, file_extension)
             file.save(file_location)
 
-            # 修改
             if resource_id:
+                # 更新已有资源
                 resource = cls.get(user_id=user_id, resource_id=resource_id)
                 if resource['code'] != RET.OK:
                     return resource
                 resource = resource['data']
-                # assert len(resource) == 1, "Resource error"
 
                 res_update = cls.update({
                     'resource_id': resource_id,
                     'location': file_location,
-                    'resource_type': resource_type})
+                    'resource_type': resource_type
+                })
                 return res_update
 
             # 如果资源不存在，则生成新的资源ID
-            resource_id = GenerateID.create_random_id()  # 使用 GenerateID 生成随机ID
+            resource_id = GenerateID.create_random_id()
             new_resource = Resource(
                 resource_id=resource_id,
                 user_id=user_id,
@@ -71,26 +68,8 @@ class ResourceService(ResourceController):
             return {'code': RET.OK, 'message': error_map_EN[RET.OK], 'data': {'resource_id': resource_id}}
 
         except Exception as e:
-            loggings.exception(1,f"Error adding or updating resource: {e}")
+            loggings.exception(1, f"Error adding or updating resource: {e}")
             return {'code': RET.DATAERR, 'message': error_map_EN[RET.DATAERR], 'data': {'error': str(e)}}
-
-    @staticmethod
-    def _get_existing_resource(user_id: str, resource_id: str) -> Resource:
-        """
-        查找已存在的资源（根据用户ID和文件路径）
-        :param user_id: 用户ID
-        :param resource_id: 文件路径
-        :return: 如果资源存在则返回资源对象，否则返回None
-        """
-        session = ResourceService.Session()
-        try:
-            resource = session.query(Resource).filter_by(user_id=user_id, resource_id=resource_id, is_deleted=0).first()
-            return resource
-        except Exception as e:
-            logger.error(f"Error checking if resource exists: {e}")
-            raise e
-        finally:
-            session.close()
 
     @classmethod
     def _get_resource_type(cls, file_extension: str) -> int:
@@ -111,16 +90,17 @@ class ResourceService(ResourceController):
             raise ValueError("Unsupported file type")
 
     @classmethod
-    def get_file_location(cls, user_id, file_extension: str) -> str:
+    def get_file_location(cls, user_id: str, file_extension: str) -> str:
         """
         根据上传的文件生成存储路径
+        :param user_id: 用户ID
         :param file_extension: 文件扩展名
         :return: 文件的存储路径
         """
-        # 使用当前时间戳来生成文件名
         timestamp = datetime.now().strftime("%Y%m%d%H%M%S%f")
         new_file_name = f"{timestamp}{file_extension}"
-        file_location = os.path.join(cls.upload_dir, user_id, new_file_name)
+        user_dir = os.path.join(cls.upload_base, user_id)
+        file_location = os.path.join(user_dir, new_file_name)
         os.makedirs(os.path.join(cls.upload_dir, user_id), exist_ok=True)
 
         logger.info(f"Generated file location: {file_location}")
@@ -162,34 +142,28 @@ class ResourceService(ResourceController):
         :param is_deleted: 是否已删除（可选）
         :return: 返回资源列表及分页信息
         """
-        user_id = kwargs.get('user_id')  # 可选参数，若有则返回该用户的资源
-        page = kwargs.get('page', 1)  # 默认为第一页
-        page_size = kwargs.get('page_size', 10)  # 默认为每页10条
-        resource_type = kwargs.get('resource_type')  # 可选，指定资源类型
-        is_deleted = kwargs.get('is_deleted', 0)  # 默认不显示已删除资源
+        user_id = kwargs.get('user_id')
+        page = kwargs.get('page', 1)
+        page_size = kwargs.get('page_size', 10)
+        resource_type = kwargs.get('resource_type')
+        is_deleted = kwargs.get('is_deleted', 0)
 
         try:
-            # 查询所有资源，支持条件过滤
             query = db.session.query(Resource).filter(Resource.is_deleted == is_deleted)
 
-            # 如果提供了 user_id，限制查询该用户的资源
             if user_id:
+                print(user_id)
                 query = query.filter(Resource.user_id == user_id)
 
-            # 如果提供了资源类型，按类型过滤
             if resource_type:
                 query = query.filter(Resource.resource_type == resource_type)
 
-            # 分页查询
             resources = query.offset((page - 1) * page_size).limit(page_size).all()
 
-            # 获取总条数
             total_count = query.count()
 
-            # 将资源列表格式化成字典形式
             resource_list = [cls._format_resource(resource) for resource in resources]
 
-            # 返回分页信息及资源数据
             return {
                 'code': RET.OK,
                 'message': error_map_EN[RET.OK],
@@ -202,13 +176,13 @@ class ResourceService(ResourceController):
             }
 
         except Exception as e:
-            loggings.exception(1,f"Error fetching resources: {e}")
+            loggings.exception(1, f"Error fetching resources: {e}")
             return {'code': RET.DATAERR, 'message': error_map_EN[RET.DATAERR], 'data': {'error': str(e)}}
 
     @staticmethod
     def _format_resource(resource: Resource) -> dict:
         """
-        格式化资源对象为字典格式，方便返回给前端
+        格式化资源对象为字典格式
         :param resource: 资源对象
         :return: 格式化后的资源字典
         """
@@ -218,16 +192,4 @@ class ResourceService(ResourceController):
             'resource_type': resource.resource_type,
             'location': resource.location,
             'is_deleted': resource.is_deleted,
-            # 'created_at': resource.created_at.strftime('%Y-%m-%d %H:%M:%S'),  # 格式化时间
-            # 'updated_at': resource.updated_at.strftime('%Y-%m-%d %H:%M:%S') if resource.updated_at else None
         }
-
-# 请求示例：
-#
-# response = ResourceService.get_all_resources(
-#     user_id='123',
-#     page=1,
-#     page_size=10,
-#     resource_type=1,  # 图片类型
-#     is_deleted=0  # 不显示已删除资源
-# )

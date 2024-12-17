@@ -55,8 +55,8 @@ class TemplateOtherResource(Resource):
         """
 		parser = reqparse.RequestParser()
 		parser.add_argument('user_id', location='args', required=True, help='user_id 参数类型不正确或缺失')
-		parser.add_argument('page', location='args', required=False, help='page 参数类型不正确')
-		parser.add_argument('per_page', location='args', required=False, help='per_page 参数类型不正确')
+		parser.add_argument('page', location='args',type=int, default=1 ,help='page 参数类型不正确')
+		parser.add_argument('per_page', location='args', type=int, default=10, help='per_page 参数类型不正确')
 		args = parser.parse_args()
 
 		res = TemplateService.look_ppt_templates(**args)

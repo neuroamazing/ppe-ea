@@ -12,13 +12,13 @@ api = Api(template_blueprint)
 api.add_resource(TemplateResource, '/template/<template_id>', '/template', endpoint='Template')
 
 @template_blueprint.route('/add-ppt-template', methods=['POST'], endpoint='AddPptTemplate')
-def add_resource():
+def add_template():
     return TemplateOtherResource.add_ppt_template()
 
 @template_blueprint.route('/update-ppt-template', methods=['POST'], endpoint='UpdatePptTemplate')
-def update_resource():
+def update_template():
     return TemplateOtherResource.update_ppt_template()
 
 @template_blueprint.route('/look-ppt-template', methods=['GET'], endpoint='LookPptTemplate')
-def look_resource():
+def look_template():
     return TemplateOtherResource.look_ppt_templates()
