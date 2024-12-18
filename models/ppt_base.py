@@ -10,6 +10,7 @@ class PptBase(BaseModel):
     chat_root_id = db.Column(db.String(20), info='对话根ID')
     user_id = db.Column(db.String(20), info='用户ID')
     title = db.Column(db.String(255, 'utf8mb4_0900_ai_ci'), info='生成对话标题')
+    outline = db.Column(db.Text(), info='PPT大纲')
     ppt_location = db.Column(db.String(500), info='PPT文件地址')
     doc_location = db.Column(db.String(500), info='上传文档地址')
     status = db.Column(db.Integer, info='PPT生成状态：0-对话中 1-已生成 2-修改中 3-归档')

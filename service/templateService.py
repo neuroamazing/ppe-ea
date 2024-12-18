@@ -7,13 +7,15 @@ from typing import Dict
 
 from werkzeug.datastructures import FileStorage
 
+from controller.templateController import TemplateController
 from models import db
 from models.template import Template
 from utils.loggings import loggings
 from utils.generate_id import GenerateID
 from utils.response_code import RET
 
-class TemplateService:
+
+class TemplateService(TemplateController):
     upload_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'uploads', 'resource')
     # 定义相对路径的uploads目录
     upload_base = os.path.join('uploads', 'templates')
@@ -166,6 +168,4 @@ class TemplateService:
             }
         except Exception as e:
             loggings.exception(1, f"Error fetching resources: {e}")
-            return {'code': RET.DATAERR, 'message':"系统异常，请稍后再试", 'data': {'error': str(e)}}
-
-
+            return {'code': RET.DATAERR, 'message': "系统异常，请稍后再试", 'data': {'error': str(e)}}

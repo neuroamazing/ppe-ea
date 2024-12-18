@@ -83,6 +83,7 @@ class PptChatService(PptChatController):
                         chat_root_id=chat_root_id,
                         user_id=user_id,
                         title=title,
+                        outline=total_response,
                         status=1,
                         gen_type=0,
                     )
