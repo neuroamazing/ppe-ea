@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding:utf-8 -*-
-
+from flask import jsonify
 from flask_restful import Resource, reqparse
 
 from service.pptChatService import PptChatService
@@ -17,7 +17,8 @@ class PptChatOtherResource(Resource):
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)
 
-        return PptChatService.chat_ppt_framework_basic(**kwargs)
+        res = PptChatService.chat_ppt_framework_basic(**kwargs)
+        return jsonify(code=res['code'], message=res['message'], data=res['data'])
 
     @classmethod
     def get_chat_history(cls):
@@ -27,4 +28,5 @@ class PptChatOtherResource(Resource):
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)
 
-        return PptChatService.get_chat_history(**kwargs)
+        res = PptChatService.get_chat_history(**kwargs)
+        return jsonify(code=res['code'], message=res['message'], data=res['data'])

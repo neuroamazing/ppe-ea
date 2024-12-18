@@ -3,6 +3,10 @@
 import os
 
 from controller.pptBaseController import PptBaseController
+from models import db
+from utils import commons
+from utils.loggings import loggings
+from utils.response_code import RET
 
 
 class PptBaseService(PptBaseController):
@@ -24,3 +28,36 @@ class PptBaseService(PptBaseController):
             return ppt_location
         else:
             return None
+
+    @classmethod
+    def get_chat_list(cls):
+        """
+        获取聊天列表
+
+        :return:
+        """
+        from flask import g
+        user_id = g.user['user_id']
+        res_chat_list = []
+        try:
+
+            ppt_base_info = db.session.query(cls).order_by(cls.create_time.desc()).filter(
+                *[cls.user_id == user_id, cls.is_deleted == 0])
+
+            res = ppt_base_info.all()
+            res = commons.query_to_dict(res)
+
+            for chat in res:
+                res_chat_list.append({
+                    'ppt_id': chat['ppt_id'],
+                    'chat_root_id': chat['chat_root_id'],
+                    'user_id': chat['user_id'],
+                    'title': chat['title'],
+                    'status': chat['status'],
+                    'gen_type': chat['gen_type'],
+                    'create_time': chat['create_time'],
+                })
+            return {'code': RET.OK, 'message': '获取聊天列表成功', 'data': res_chat_list}
+        except Exception as e:
+            loggings.exception(1, e)
+            return {'code': RET.DBERR, 'message': '获取聊天列表失败', 'data': {'error': str(e)}}
