@@ -44,3 +44,10 @@ class ZhiPuModel:
             return response
 
         return response.choices[0].message
+
+    @classmethod
+    def get_response(cls, response, stream=True):
+        if stream:
+            return response.choices[0].delta.content
+        else:
+            return response.choices[0].message.content

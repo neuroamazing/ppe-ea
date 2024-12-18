@@ -4,12 +4,14 @@ import json
 
 from flask import Response
 
+from controller.pptBaseController import PptBaseController
 from models import db
 from models.ppt_base import PptBase
 
 from controller.pptChatController import PptChatController
 from models.ppt_chat import PptChat
 from service.llmService import LLMService
+from utils.fetch_json import fetch_json
 from utils.loggings import loggings
 from utils.response_code import RET
 
@@ -31,7 +33,7 @@ class PptChatService(PptChatController):
             }]
         }]
     }
-    请输出一个json格式的结果。
+    请输出一个json格式的结果，结构包裹在```json```标签中。如果有其他的说明性文字需要放在标签之外。
     """
     title_prompt = "请为以下内容起一个标题来概括这段对话，标题要比较简洁明了。以下输入都是在创建一个PPT框架的背景下的。最终直接输出这个标题即可。"
 
@@ -49,55 +51,95 @@ class PptChatService(PptChatController):
         except Exception as e:
             return {'code': RET.DATAERR, 'message': str(e), 'data': str(e)}
 
-        response = model.chat(messages=cls.get_prompt(cls.basic_prompt, content), stream=True)
+        chat_history = cls.get_chat_history(ppt_id=kwargs.get('ppt_id'))
+        # First chat
+        if chat_history['code'] != RET.OK:
+            response = model.chat(messages=cls.get_prompt(cls.basic_prompt, content), stream=True)
+
+        # Chat history exists
+        else:
+            chat_messages = [{
+                "role": "system",
+                "content": cls.basic_prompt
+            }]
+            for chat in chat_history['data']:
+                chat_messages.append({
+                    "role": "user",
+                    "content": chat['content']
+                })
+                chat_messages.append({
+                    "role": "system",
+                    "content": chat['response']
+                })
+            chat_messages.append({
+                "role": "user",
+                "content": "用户输入：{}".format(content)
+            })
+            response = model.chat(messages=chat_messages, stream=True)
+
         total_response = ''
 
         def generate():
             nonlocal total_response
             for trunk in response:
-                # TODO: 修改为对象方法或工厂方法
-                c = trunk.choices[0].delta.content
+                c = model.get_response(trunk)
                 total_response += c
 
                 yield json.dumps(c)
 
+            total_response = fetch_json(total_response)
             from manage import app
             with app.app_context():
 
                 try:
-                    print("结束")
-                    print(total_response)
                     # 加入数据库
                     from utils.generate_id import GenerateID
 
-                    ppt_id = GenerateID.create_random_id()
-                    chat_root_id = GenerateID.create_random_id()
-                    chat_id = GenerateID.create_random_id()
+                    ppt_id = kwargs.get('ppt_id', None)
+                    if ppt_id is None:
+                        ppt_id = GenerateID.create_random_id()
+                        chat_root_id = GenerateID.create_random_id()
+                        chat_id = GenerateID.create_random_id()
 
-                    title = model.chat(messages=cls.get_title(content), stream=False)
+                        title = model.chat(messages=cls.get_title(content), stream=False)
 
-                    db.session.begin_nested()
+                        db.session.begin_nested()
 
-                    ppt_base_model = PptBase(
-                        ppt_id=ppt_id,
-                        chat_root_id=chat_root_id,
-                        user_id=user_id,
-                        title=title,
-                        outline=total_response,
-                        status=1,
-                        gen_type=0,
-                    )
-                    db.session.add(ppt_base_model)
+                        ppt_base_model = PptBase(
+                            ppt_id=ppt_id,
+                            chat_root_id=chat_root_id,
+                            user_id=user_id,
+                            title=title,
+                            outline=total_response,
+                            status=0,
+                            gen_type=0,
+                        )
+                        db.session.add(ppt_base_model)
 
-                    ppt_chat_model = PptChat(
-                        chat_parent_id=chat_root_id,
-                        chat_id=chat_id,
-                        content=kwargs.get('content'),
-                        response=total_response,
-                        # doc_location=kwargs.get('doc_location'),
-                    )
-                    db.session.add(ppt_chat_model)
-                    db.session.commit()
+                        ppt_chat_model = PptChat(
+                            chat_parent_id=chat_root_id,
+                            chat_id=chat_id,
+                            content=kwargs.get('content'),
+                            response=total_response,
+                            # doc_location=kwargs.get('doc_location'),
+                        )
+                        db.session.add(ppt_chat_model)
+                        db.session.commit()
+                    else:
+                        ppt_base_model = db.session.query(PptBase).filter(PptBase.ppt_id == ppt_id)
+                        ppt_base_info = ppt_base_model.first()
+                        ppt_base_model.update({'outline': total_response})
+
+                        chat_id = GenerateID.create_random_id()
+                        ppt_chat_model = PptChat(
+                            chat_parent_id=ppt_base_info.chat_root_id,
+                            chat_id=chat_id,
+                            content=kwargs.get('content'),
+                            response=total_response,
+                            # doc_location=kwargs.get('doc_location'),
+                        )
+                        db.session.add(ppt_chat_model)
+                        db.session.commit()
                 except Exception as e:
                     db.session.rollback()
                     loggings.exception(1, e)
@@ -128,3 +170,21 @@ class PptChatService(PptChatController):
             "role": "user",
             "content": cls.title_prompt + ' ' + user_message
         }]
+
+    @classmethod
+    def get_chat_history(cls, ppt_id):
+        """
+            获取聊天记录
+        """
+
+        res_ppt_base = PptBaseController.get(ppt_id=ppt_id)
+        if res_ppt_base['code'] != RET.OK or len(res_ppt_base['data']) != 1:
+            return {'code': RET.DATAERR, 'message': 'PPT not found', 'data': {}}
+        ppt_base = res_ppt_base['data'][0]
+
+        res_ppt_chat = cls.get(chat_parent_id=ppt_base['chat_root_id'])
+        if res_ppt_chat['code'] != RET.OK:
+            return res_ppt_chat
+        return {'code': RET.OK, 'message': 'OK', 'data': res_ppt_chat['data']}
+
+

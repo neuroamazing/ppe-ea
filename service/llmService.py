@@ -16,7 +16,6 @@ class LLMService:
         """
         from flask import g
         user = SsoUserController.get(user_id=g.user['user_id'])
-        print(user)
         if user['code'] != RET.OK:
             raise Exception('user not found')
         if len(user['data']) != 1:
@@ -32,6 +31,6 @@ class LLMService:
         if len(api_key['data']) != 1:
             raise Exception('API KEY not found')
         api_key = api_key['data'][0]
-        print(api_key)
-        model = LLMFactory.get_model(model_name=api_key['chat_model'], api_key=RSAEncryptionDecryption.decrypt(api_key['content']))
+        model = LLMFactory.get_model(model_name=api_key['chat_model'],
+                                     api_key=RSAEncryptionDecryption.decrypt(api_key['content']))
         return model

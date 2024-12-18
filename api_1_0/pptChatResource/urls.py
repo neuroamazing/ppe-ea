@@ -15,3 +15,8 @@ api.add_resource(PptChatResource, '/ppt-chat/<auto_id>', '/ppt-chat', endpoint='
 @pptchat_blueprint.route('/ppt-chat/conversation-basic', methods=['POST'], endpoint='PptChatConversationBasic')
 def chat_ppt_framework_basic():
     return PptChatOtherResource.chat_ppt_framework_basic()
+
+
+@pptchat_blueprint.route('/ppt-chat/history', methods=['GET'], endpoint='PptChatHistory')
+def get_chat_history():
+    return PptChatOtherResource.get_chat_history()

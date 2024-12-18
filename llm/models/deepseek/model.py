@@ -40,3 +40,10 @@ class DeepSeekModel:
             return response
 
         return response.choices[0].message.content
+
+    @classmethod
+    def get_response(cls, response, stream=True):
+        if stream:
+            return response.choices[0].delta.content
+        else:
+            return response.choices[0].message.content
