@@ -2,6 +2,7 @@
 # -*- coding:utf-8 -*-
 
 from controller.ssoUserController import SsoUserController
+
 from models import db
 from service.userTokenService import UserTokenService
 from service.verifyMailService import VerifyMailService
@@ -256,3 +257,18 @@ class SsoUserService(SsoUserController):
             'token': token
         }
         return {'code': RET.OK, 'message': '登录成功', 'data': back_data}
+
+    @classmethod
+    def verify_token(cls, **kwargs):
+        token = kwargs.get('token')
+        if not token:
+            return {'code': RET.NODATA, 'message': 'token不存在', 'data': 'token不存在'}
+        from manage import app
+        secret_key = app.config['SECRET_KEY']
+        from utils.jwt_util import JwtToken
+
+        verify_status, payload_data = JwtToken.parse_token(token, secret_key=secret_key)
+        if not verify_status:
+            return {'code': RET.OK, 'message': 'token过期', 'data': {'expired': True}}
+        else:
+            return {'code': RET.OK, 'message': 'token有效', 'data': {'expired': False}}

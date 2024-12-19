@@ -38,7 +38,8 @@ def user_require_token():
     # 不需要token验证的请求点列表
     permission = ['apiversion.Apiversion', 'pptBase.PptBase', 'verifyCode.CreateVerifyCode', 'pptChat.PptChat',
                   'verifyMail.VerifyMail', 'resource.Resource', 'template.Template', 'pptGen.PptGen',
-                  'ssoUser.SsoUserLogin', 'ssoUser.SsoUserRegister', 'ssoUser.SsoUserLogout',]
+                  'ssoUser.SsoUserLogin', 'ssoUser.SsoUserRegister', 'ssoUser.SsoUserLogout',
+                  'ssoUser.VerifyToken']
 
     # 如果不是请求上述列表中的接口，需要验证token
     if request.endpoint not in permission:

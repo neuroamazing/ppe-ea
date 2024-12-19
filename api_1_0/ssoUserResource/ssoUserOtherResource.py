@@ -148,3 +148,13 @@ class SsoUserOtherResource(Resource):
         from service.ssoUserService import SsoUserService
         res = SsoUserService.forget_password_recover(**kwargs)
         return jsonify(code=res['code'], message=res['message'], data=res['data'])
+
+    @classmethod
+    def verify_token(cls):
+        parser = reqparse.RequestParser()
+        parser.add_argument('token', location='form', required=True, help='token参数类型不正确或缺失')
+        kwargs = parser.parse_args()
+        kwargs = commons.put_remove_none(**kwargs)
+        from service.ssoUserService import SsoUserService
+        res = SsoUserService.verify_token(**kwargs)
+        return jsonify(code=res['code'], message=res['message'], data=res['data'])

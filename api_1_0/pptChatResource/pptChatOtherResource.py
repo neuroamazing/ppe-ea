@@ -28,5 +28,5 @@ class PptChatOtherResource(Resource):
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)
 
-        res = PptChatService.get_chat_history(**kwargs)
+        res = PptChatService.get_formatted_chat_history(**kwargs)
         return jsonify(code=res['code'], message=res['message'], data=res['data'])

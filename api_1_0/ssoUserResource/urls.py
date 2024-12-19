@@ -55,3 +55,8 @@ def forget_password_send():
 @ssouser_blueprint.route('/password-forget-recover', methods=['POST'], endpoint='SsoUserPasswordForgetReset')
 def forget_password_recover():
     return SsoUserOtherResource.forget_password_recover()
+
+
+@ssouser_blueprint.route('/verify-token', methods=['POST'], endpoint='VerifyToken')
+def verify_token():
+    return SsoUserOtherResource.verify_token()

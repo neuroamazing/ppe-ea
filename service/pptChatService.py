@@ -187,4 +187,30 @@ class PptChatService(PptChatController):
             return res_ppt_chat
         return {'code': RET.OK, 'message': 'OK', 'data': res_ppt_chat['data']}
 
-
+    @classmethod
+    def get_formatted_chat_history(cls, ppt_id):
+        """
+            格式化聊天记录
+        """
+        res_data = cls.get_chat_history(ppt_id=ppt_id)
+        if res_data['code'] != RET.OK:
+            return res_data
+        data = []
+        for chat in res_data['data']:
+            """
+                chat_parent_id=kwargs.get('chat_parent_id'),
+                chat_id=kwargs.get('chat_id'),
+                content=kwargs.get('content'),
+                response=kwargs.get('response'),
+            """
+            data.append({
+                'is_bot': False,
+                'chat_id': chat['chat_id'],
+                'message': chat['content'],
+            })
+            data.append({
+                'is_bot': True,
+                'chat_id': chat['chat_id'],
+                'message': chat['response'],
+            })
+        return {'code': RET.OK, 'message': 'OK', 'data': data}
