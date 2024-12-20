@@ -21,3 +21,6 @@ def upload_resource():
 def look_resource():
     return ResourceOtherResource.look_resource()
 
+@resource_blueprint.route('/get-user-id', methods=['GET'], endpoint='GetId')
+def get_id():
+    return ResourceOtherResource.get_id()

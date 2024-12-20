@@ -8,6 +8,7 @@ from typing import List
 from models import db
 from utils.generate_id import GenerateID
 from models.resource import Resource
+from models.sso_user import SsoUser
 from controller.resourceController import ResourceController
 from utils.loggings import loggings
 from utils.response_code import RET, error_map_EN
@@ -193,3 +194,33 @@ class ResourceService(ResourceController):
             'location': resource.location,
             'is_deleted': resource.is_deleted,
         }
+
+
+
+    @classmethod
+    def get_user_id(cls, **kwargs: dict) -> dict:
+        account = kwargs.get('account')
+        try:
+            # 查询数据库中是否存在对应的用户
+            user = db.session.query(SsoUser).filter(SsoUser.account == account).first()
+            # print(user)
+            if user:
+                return {
+                    "code": 200,
+                    "message": "user_id 查询成功",
+                    "data": {"user_id": user.user_id}
+                }
+            else:
+                return {
+                    "code": 404,
+                    "message": f"未找到对应的用户: {account}",
+                    "data": None
+                }
+
+        except Exception as e:
+            # 捕获查询或其他异常
+            return {
+                "code": 500,
+                "message": f"数据库查询错误: {str(e)}",
+                "data": None
+            }

@@ -6,7 +6,7 @@ from flask import Flask, request, jsonify
 from service.resourceService import ResourceService
 from utils import commons
 from utils.response_code import RET
-
+from app import db
 
 class ResourceOtherResource(Resource):
     @classmethod
@@ -14,13 +14,11 @@ class ResourceOtherResource(Resource):
 
         parser = reqparse.RequestParser()
         parser.add_argument('user_id', location='form', required=True, help='user_id参数类型不正确或缺失')
-        parser.add_argument('resource_id', location='form', required=False, help='resource_id参数类型不正确或缺失')
-
+        # parser.add_argument('resource_id', location='form', required=False, help='resource_id参数类型不正确或缺失')
         kwargs = parser.parse_args()
         kwargs = commons.put_remove_none(**kwargs)
 
         kwargs['file'] = request.files['file']
-
         # 调用添加或更新资源方法
         res = ResourceService.add_or_update_resource(**kwargs)
 
@@ -49,3 +47,24 @@ class ResourceOtherResource(Resource):
         # 调用 ResourceService 获取资源列表
         res = ResourceService.get_all_resources(**kwargs)
         return jsonify(code=res['code'], message=res['message'], data=res['data'])
+
+    @classmethod
+    def get_id(cls):
+        # 解析请求参数
+        parser = reqparse.RequestParser()
+        parser.add_argument(
+            'account',
+            location='args',
+            required=True,
+            help='account 参数类型不正确或缺失'
+        )
+        kwargs = parser.parse_args()
+
+        # 调用服务层逻辑处理请求
+        try:
+            res = ResourceService.get_user_id(**kwargs)
+            return jsonify(code=res['code'], message=res['message'], data=res['data'])
+        except Exception as e:
+            # 捕获服务层抛出的任何异常
+            return jsonify(code=500, message=f"服务器内部错误: {str(e)}", data=None)
+
