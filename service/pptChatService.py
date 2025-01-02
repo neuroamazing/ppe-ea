@@ -2,7 +2,7 @@
 # -*- coding:utf-8 -*-
 import json
 
-from flask import Response
+from flask import Response, stream_with_context
 
 from controller.pptBaseController import PptBaseController
 from models import db
@@ -33,7 +33,7 @@ class PptChatService(PptChatController):
             }]
         }]
     }
-    请输出一个json格式的结果，结构包裹在```json```标签中。如果有其他的说明性文字需要放在标签之外。
+    请输出一个json格式的结果，结构包裹在```json```标签中。如果有其他的说明性文字需要放在标签之外。可以适当给一些说明文字。
     """
     title_prompt = "请为以下内容起一个标题来概括这段对话，标题要比较简洁明了。以下输入都是在创建一个PPT框架的背景下的。最终直接输出这个标题即可。"
 
@@ -49,11 +49,12 @@ class PptChatService(PptChatController):
         try:
             model = LLMService.get_model()
         except Exception as e:
-            return {'code': RET.DATAERR, 'message': str(e), 'data': str(e)}
+            return Response({'code': RET.DATAERR, 'message': str(e), 'data': str(e)}, mimetype="text/event-stream",
+                            headers={})
 
         chat_history = cls.get_chat_history(ppt_id=kwargs.get('ppt_id'))
         # First chat
-        if chat_history['code'] != RET.OK:
+        if len(chat_history['data']) == 0:
             response = model.chat(messages=cls.get_prompt(cls.basic_prompt, content), stream=True)
 
         # Chat history exists
@@ -85,9 +86,8 @@ class PptChatService(PptChatController):
                 c = model.get_response(trunk)
                 total_response += c
 
-                yield json.dumps(c)
+                yield f"event: message\ndata: {json.dumps({'content': c})}\n\n"
 
-            total_response = fetch_json(total_response)
             from manage import app
             with app.app_context():
 
@@ -102,6 +102,9 @@ class PptChatService(PptChatController):
                         chat_id = GenerateID.create_random_id()
 
                         title = model.chat(messages=cls.get_title(content), stream=False)
+                        # 去除标题首位双引号
+                        if title.startswith('"') and title.endswith('"'):
+                            title = title[1:-1]
 
                         db.session.begin_nested()
 
@@ -110,7 +113,7 @@ class PptChatService(PptChatController):
                             chat_root_id=chat_root_id,
                             user_id=user_id,
                             title=title,
-                            outline=total_response,
+                            outline=fetch_json(total_response),
                             status=0,
                             gen_type=0,
                         )
@@ -125,14 +128,15 @@ class PptChatService(PptChatController):
                         )
                         db.session.add(ppt_chat_model)
                         db.session.commit()
+                        yield f"event: done\ndata: {json.dumps({'ppt_id': ppt_id, 'title': title, 'chat_id': chat_id})}\n\n"
                     else:
                         ppt_base_model = db.session.query(PptBase).filter(PptBase.ppt_id == ppt_id)
                         ppt_base_info = ppt_base_model.first()
-                        ppt_base_model.update({'outline': total_response})
-
+                        ppt_base_model.update({'outline': fetch_json(total_response)})
+                        chat_root_id = ppt_base_info.chat_root_id
                         chat_id = GenerateID.create_random_id()
                         ppt_chat_model = PptChat(
-                            chat_parent_id=ppt_base_info.chat_root_id,
+                            chat_parent_id=chat_root_id,
                             chat_id=chat_id,
                             content=kwargs.get('content'),
                             response=total_response,
@@ -140,17 +144,20 @@ class PptChatService(PptChatController):
                         )
                         db.session.add(ppt_chat_model)
                         db.session.commit()
+                    yield f"event: done\ndata: {json.dumps({'ppt_id': ppt_id, 'chat_id': chat_id})}\n\n"
                 except Exception as e:
                     db.session.rollback()
                     loggings.exception(1, e)
+                    yield f"event: error\ndata: {json.dumps({'error': str(e)})}\n\n"
 
         headers = {
             'Content-Type': 'text/event-stream',
             'Cache-Control': 'no-cache',
+            'Connection': 'keep-alive',
             'X-Accel-Buffering': 'no',
         }
 
-        return Response(generate(), mimetype="text/event-stream", headers=headers)
+        return Response(stream_with_context(generate()), mimetype="text/event-stream", headers=headers)
 
     @classmethod
     def get_prompt(cls, prompt, user_message: str) -> list:
@@ -179,7 +186,7 @@ class PptChatService(PptChatController):
 
         res_ppt_base = PptBaseController.get(ppt_id=ppt_id)
         if res_ppt_base['code'] != RET.OK or len(res_ppt_base['data']) != 1:
-            return {'code': RET.DATAERR, 'message': 'PPT not found', 'data': {}}
+            return {'code': RET.DATAERR, 'message': 'PPT not found', 'data': []}
         ppt_base = res_ppt_base['data'][0]
 
         res_ppt_chat = cls.get(chat_parent_id=ppt_base['chat_root_id'])
