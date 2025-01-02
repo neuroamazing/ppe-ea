@@ -11,6 +11,6 @@ class ApiKey(BaseModel):
     content = db.Column(db.String(255), info='API KEY')
     chat_model = db.Column(db.String(255), info='对话模型')
     settings = db.Column(db.String(1000), info='模型参数')
-    update_time = db.Column(db.DateTime, server_default=db.FetchedValue(), info='创建时间')
+    update_time = db.Column(db.DateTime, server_default=db.FetchedValue(), info='更新时间')
     create_time = db.Column(db.DateTime, server_default=db.FetchedValue(), info='创建时间')
     is_deleted = db.Column(db.Integer, server_default=db.FetchedValue(), info='是否删除')

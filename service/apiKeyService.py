@@ -2,10 +2,13 @@
 # -*- coding:utf-8 -*-
 import json
 
+from sqlalchemy import desc
+
 from controller.apiKeyController import ApiKeyController
 from models import db
 from models.api_key import ApiKey
 from models.sso_user import SsoUser
+from utils import commons
 from utils.loggings import loggings
 from utils.response_code import RET
 from utils.rsa_encryption_decryption import RSAEncryptionDecryption
@@ -94,3 +97,33 @@ class ApiKeyService(ApiKeyController):
             return {'code': RET.DATAERR, 'message': 'delete current api key error', 'data': {'error': str(e)}}
 
         return {'code': RET.OK, 'message': 'delete current api key success', 'data': {'user_id': g.user['user_id']}}
+
+    @classmethod
+    def get_current_model(cls):
+        """
+            获取当前模型
+        """
+        from flask import g
+        filter_list = [SsoUser.is_deleted == 0, SsoUser.user_id == g.user['user_id']]
+        user = db.session.query(SsoUser).filter(*filter_list).first()
+
+        if not user:
+            return {'code': RET.DATAERR, 'message': 'get current model error', 'data': {'error': 'user not found'}}
+        res = db.session.query(ApiKey).filter(ApiKey.key_id == user.key_id).first()
+        if not res:
+            return {'code': RET.DATAERR, 'message': 'get current model error', 'data': {'error': 'api key not found'}}
+        return {'code': RET.OK, 'message': 'get current model success', 'data': {'chat_model': res.chat_model, 'key_id': res.key_id}}
+
+    @classmethod
+    def get_api_key_list(cls):
+        """
+            获取用户api key列表
+        """
+        from flask import g
+        user_id = g.user['user_id']
+        filter_list = [ApiKey.is_deleted == 0, ApiKey.user_id == user_id]
+        res = db.session.query(ApiKey).order_by(desc(ApiKey.update_time)).filter(*filter_list).all()
+        if not res:
+            return {'code': RET.DATAERR, 'message': 'get api key list error', 'data': {'error': 'api key not found'}}
+        results = commons.query_to_dict(res)
+        return {'code': RET.OK, 'message': 'get api key list success', 'data': results}

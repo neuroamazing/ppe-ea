@@ -59,3 +59,21 @@ class ApiKeyOtherResource(Resource):
         res = ApiKeyService.delete_api_key(**kwargs)
 
         return jsonify(code=res['code'], message=res['message'], data=res['data'])
+
+    @classmethod
+    def get_current_model(cls):
+        """
+            获取当前模型
+        """
+        res = ApiKeyService.get_current_model()
+
+        return jsonify(code=res['code'], message=res['message'], data=res['data'])
+
+    @classmethod
+    def get_model_list(cls):
+        """
+            获取api key列表
+        """
+        res = ApiKeyService.get_api_key_list()
+
+        return jsonify(code=res['code'], message=res['message'], data=res['data'])

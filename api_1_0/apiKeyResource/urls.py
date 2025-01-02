@@ -25,3 +25,13 @@ def change_api_key():
 @apikey_blueprint.route('/api-key-delete/<key_id>', methods=['DELETE'], endpoint='ApiKeyDelete')
 def delete_api_key(key_id):
     return ApiKeyOtherResource.delete_api_key(key_id)
+
+
+@apikey_blueprint.route('/chat-model', methods=['GET'], endpoint='GetChatModel')
+def get_current_model():
+    return ApiKeyOtherResource.get_current_model()
+
+
+@apikey_blueprint.route('/chat-model-list', methods=['GET'], endpoint='GetChatModelList')
+def get_model_list():
+    return ApiKeyOtherResource.get_model_list()
