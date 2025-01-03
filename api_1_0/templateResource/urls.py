@@ -22,3 +22,11 @@ def update_template():
 @template_blueprint.route('/look-ppt-template', methods=['GET'], endpoint='LookPptTemplate')
 def look_template():
     return TemplateOtherResource.look_ppt_templates()
+
+@template_blueprint.route('/get-ppt-template', methods=['GET'], endpoint='GetPptTemplate')
+def get_template():
+    return TemplateOtherResource.get_ppt_templates()
+
+@template_blueprint.route('/delete-ppt-template', methods=['POST'], endpoint='DeletePptTemplate')
+def delete_template():
+    return TemplateResource.delete()

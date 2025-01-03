@@ -50,16 +50,13 @@ class TemplateResource(Resource):
 
     # delete
     @classmethod
-    def delete(cls, template_id=None):
-        if template_id:
-            kwargs = {
-                'template_id': template_id
-            }
+    def delete(cls):
+        parser = reqparse.RequestParser()
+        parser.add_argument('template_id', location='form', required=True, help='template_id 参数类型不正确或缺失')
+        args = parser.parse_args()
+        args = commons.put_remove_none(**args)
 
-        else:
-            return jsonify(code=RET.PARAMERR, message=error_map_EN[RET.PARAMERR], data='id不能为空')
-
-        res = TemplateController.delete(**kwargs)
+        res = TemplateController.delete(**args)
 
         return jsonify(code=res['code'], message=res['message'], data=res['data'])
 

@@ -62,3 +62,15 @@ class TemplateOtherResource(Resource):
 		res = TemplateService.look_ppt_templates(**args)
 		return jsonify(code=res['code'], message=res['message'], data=res['data'])
 
+	@classmethod
+	def get_ppt_templates(cls):
+			"""
+	        PPT文件流
+	        """
+			parser = reqparse.RequestParser()
+			parser.add_argument('location', location='args', required=True, help='location 参数类型不正确或缺失')
+			args = parser.parse_args()
+
+			res = TemplateService.get_ppt_template(**args)
+			return res
+

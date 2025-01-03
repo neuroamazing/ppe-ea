@@ -13,3 +13,4 @@ class Template(BaseModel):
     is_system = db.Column(db.Integer, info='是否是系统模板：0-否 1-是')
     create_time = db.Column(db.DateTime, server_default=db.FetchedValue(), info='创建时间')
     is_deleted = db.Column(db.Integer, server_default=db.FetchedValue(), info='是否删除')
+    template_name= db.Column(db.String(255), info='模版名称')
