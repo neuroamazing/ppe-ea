@@ -20,3 +20,8 @@ def chat_ppt_framework_basic():
 @pptchat_blueprint.route('/ppt-chat/history', methods=['GET'], endpoint='PptChatHistory')
 def get_chat_history():
     return PptChatOtherResource.get_chat_history()
+
+
+@pptchat_blueprint.route('/ppt-chat/conversation-with-document', methods=['POST'], endpoint='PptChatConversationWithDocument')
+def chat_ppt_framework_with_document():
+    return PptChatOtherResource.chat_ppt_framework_with_document()

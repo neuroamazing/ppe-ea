@@ -3,6 +3,8 @@
 import json
 
 from flask import Response, stream_with_context
+from langchain.memory import ConversationBufferMemory
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from controller.pptBaseController import PptBaseController
 from models import db
@@ -19,20 +21,20 @@ from utils.response_code import RET
 class PptChatService(PptChatController):
     basic_prompt = """你是一个PPT设计师，现在用户想要获取一个PPT的基本框架结构，包含了标题，每个章节，子标题的大纲结构，用户将使用这目录结构来组织自己的PPT。
     请根据用户的需求，生成一个PPT的基本框架结构。结构示例如下：
-    {
+    {{
         "title": "PPT标题",
         "subtitle": [
-        {
+        {{
             "title": "章节1",
-            "subtitle": [{
+            "subtitle": [{{
                 "title": "子标题1",
                 "subtitle": []
-            }, {
+            }}, {{
                 "title": "子标题2",
                 "subtitle": []
-            }]
-        }]
-    }
+            }}]
+        }}]
+    }}
     请输出一个json格式的结果，结构包裹在```json```标签中。如果有其他的说明性文字需要放在标签之外。可以适当给一些说明文字。
     """
     title_prompt = "请为以下内容起一个标题来概括这段对话，标题要比较简洁明了。以下输入都是在创建一个PPT框架的背景下的。最终直接输出这个标题即可。"
@@ -55,35 +57,34 @@ class PptChatService(PptChatController):
         chat_history = cls.get_chat_history(ppt_id=kwargs.get('ppt_id'))
         # First chat
         if len(chat_history['data']) == 0:
-            response = model.chat(messages=cls.get_prompt(cls.basic_prompt, content), stream=True)
+            prompt = ChatPromptTemplate.from_messages(cls.get_prompt(cls.basic_prompt,"{user_input}"))
+
+            chain = prompt | model
+
+            response = chain.stream({"user_input": content})
 
         # Chat history exists
         else:
-            chat_messages = [{
-                "role": "system",
-                "content": cls.basic_prompt
-            }]
+            history = [('system', cls.basic_prompt)]
             for chat in chat_history['data']:
-                chat_messages.append({
-                    "role": "user",
-                    "content": chat['content']
-                })
-                chat_messages.append({
-                    "role": "system",
-                    "content": chat['response']
-                })
-            chat_messages.append({
-                "role": "user",
-                "content": "用户输入：{}".format(content)
-            })
-            response = model.chat(messages=chat_messages, stream=True)
+                history.append(('user', chat['content']))
+                history.append(('system', chat['response']))
+
+            prompt = ChatPromptTemplate.from_messages(
+                [
+                    MessagesPlaceholder(variable_name="history"),
+                    ("user", "用户输入：{user_input}"),
+                ]
+            )
+            chain = prompt | model
+            response = chain.stream({"user_input": content, "history": history})
 
         total_response = ''
 
         def generate():
             nonlocal total_response
             for trunk in response:
-                c = model.get_response(trunk)
+                c = trunk.content
                 total_response += c
 
                 yield f"event: message\ndata: {json.dumps({'content': c})}\n\n"
@@ -101,7 +102,7 @@ class PptChatService(PptChatController):
                         chat_root_id = GenerateID.create_random_id()
                         chat_id = GenerateID.create_random_id()
 
-                        title = model.chat(messages=cls.get_title(content), stream=False)
+                        title = cls.get_title(content, model)
                         # 去除标题首位双引号
                         if title.startswith('"') and title.endswith('"'):
                             title = title[1:-1]
@@ -124,7 +125,6 @@ class PptChatService(PptChatController):
                             chat_id=chat_id,
                             content=kwargs.get('content'),
                             response=total_response,
-                            # doc_location=kwargs.get('doc_location'),
                         )
                         db.session.add(ppt_chat_model)
                         db.session.commit()
@@ -161,22 +161,16 @@ class PptChatService(PptChatController):
 
     @classmethod
     def get_prompt(cls, prompt, user_message: str) -> list:
-        return [{
-            "role": "system",
-            "content": prompt
-        }, {
-            "role": "user",
-            "content": user_message
-        }]
+        return [("system", prompt), ("user", user_message)]
 
     @classmethod
-    def get_title(cls, user_message: str) -> list:
-        if len(user_message) > 200:
-            user_message = user_message[:200]
-        return [{
-            "role": "user",
-            "content": cls.title_prompt + ' ' + user_message
-        }]
+    def get_title(cls, user_input: str, model) -> list:
+        if len(user_input) > 200:
+            user_message = user_input[:200]
+        prompt = ChatPromptTemplate.from_messages([("user", cls.title_prompt + '{user_input}')])
+        chain = prompt | model
+        title = chain.invoke({"user_input": user_input})
+        return title.content
 
     @classmethod
     def get_chat_history(cls, ppt_id):

@@ -4,16 +4,19 @@ from typing import Tuple
 
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessage
+from langchain_openai import ChatOpenAI
 
 
 class DeepSeekModel:
+    model = 'deepseek-chat'
     max_tokens = 4096
     temperature = 0.8
     base_url = "https://api.deepseek.com"
 
     def __init__(self, api_key: str):
         self.api_key = api_key
-        self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
+        self.client = ChatOpenAI(model=self.model, api_key=self.api_key, base_url=self.base_url,
+                                 max_tokens=self.max_tokens, temperature=self.temperature)
 
     def chat(self,
              messages: list,
@@ -29,21 +32,17 @@ class DeepSeekModel:
         :param max_tokens: max tokens
         :param temperature: temperature
         """
-        response = self.client.chat.completions.create(
-            model=model,
-            messages=messages,
-            stream=stream,
-            max_tokens=self.max_tokens if max_tokens is None else max_tokens,
-            temperature=self.temperature if temperature is None else temperature,
+        response = self.client.invoke(
+            input=messages,
         )
         if stream:
             return response
 
-        return response.choices[0].message.content
+        return response.content
 
     @classmethod
     def get_response(cls, response, stream=True):
         if stream:
-            return response.choices[0].delta.content
+            return response[1]
         else:
-            return response.choices[0].message.content
+            return response.content

@@ -11,4 +11,4 @@ class LLMFactory:
 
     @classmethod
     def get_model(cls, model_name: str, api_key: str):
-        return cls.MODEL_MAPPING[model_name](api_key)
+        return cls.MODEL_MAPPING[model_name](api_key).client

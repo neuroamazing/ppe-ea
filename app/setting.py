@@ -59,5 +59,8 @@ class Settings(object):
         cls.FILE_STORAGE = cls.CONFIG['STORAGE']['file_storage']
         cls.PARENT_FILE_NAME = cls.CONFIG['STORAGE']['parent_file_name']
 
+        # Embedding Model
+        cls.EMBEDDING_MODEL = cls.CONFIG['EMBEDDING']['embedding_model']
+        cls.EMBEDDING_API_KEY = cls.CONFIG['EMBEDDING']['embedding_api_key']
         return cls
 
