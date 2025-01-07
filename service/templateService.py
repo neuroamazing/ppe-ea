@@ -16,11 +16,14 @@ from utils.response_code import RET
 from io import BytesIO
 from flask import send_file, current_app
 from werkzeug.utils import secure_filename
+
+
 class TemplateService(TemplateController):
     upload_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'uploads', 'resource')
     # 定义相对路径的uploads目录
     upload_base = os.path.join('uploads', 'templates')
     base_dir = os.path.dirname(os.path.dirname(__file__))
+
     @classmethod
     def add_ppt_template(cls, **kwargs: dict) -> dict:
         """

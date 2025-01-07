@@ -37,8 +37,9 @@ class PPTGeneration:
 
         print(current_elements)
         print(elements)
+        print(f"current_elements: {len(current_elements)} elements: {len(elements)}")
         for element in elements:
-            target_element = current_elements[element["element_idx"]-1]
+            target_element = current_elements[element["element_idx"]]
             if target_element["type"] == "TextBox":
                 target_element["shape"].TextFrame.Text = element['content']
             elif target_element["type"] == "Image":
@@ -63,12 +64,14 @@ class PPTGeneration:
         """
         from pptx import Presentation
         prs = Presentation(file_path)
+
         for slide in prs.slides:
             for shape in slide.shapes:
                 if shape.has_text_frame:
                     for paragraph in shape.text_frame.paragraphs:
                         text = paragraph.text
                         if 'Evaluation Warning : The document was created with Spire.Presentation for Python' in text:
-                            paragraph.text = ''
+                            sp = shape._element
+                            sp.getparent().remove(sp)
 
         prs.save(file_path)

@@ -3,12 +3,15 @@
 import json
 import os
 
+from langchain_core.prompts import ChatPromptTemplate
+
 from controller.pptGenController import PptGenController
 from models import db
 from models.ppt_base import PptBase
 from models.ppt_gen import PptGen
 from service.llmService import LLMService
 from service.pptBaseService import PptBaseService
+from service.pptChatDocumentService import PptChatDocumentService
 from service.templateService import TemplateService
 from utils.analysis_ppt import ppt_structure_parser
 from utils.fetch_json import fetch_json
@@ -30,41 +33,41 @@ class PptGenService(PptGenController):
 
 对于文字内容页模板、图片内容页模板以及表格页模板，你需要判断这一页能够放多少项内容，例如结构中如果有三项文本框等信息，你可以认为可以放3项内容。
 以下是某一页的结构示例：
-elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}},
-{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}},
-{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}},
-{{'type': 'TextBox', 'content': '01'}},
-{{'type': 'TextBox', 'content': '02'}},
-{{'type': 'TextBox', 'content': '03'}},
-{{'type': 'TextBox', 'content': '添加项标题'}},
-{{'type': 'TextBox', 'content': '单击此处添加标题'}}]
+elements_info: [{{{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}}}},
+{{{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}}}},
+{{{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}}}},
+{{{{'type': 'TextBox', 'content': '01'}}}},
+{{{{'type': 'TextBox', 'content': '02'}}}},
+{{{{'type': 'TextBox', 'content': '03'}}}},
+{{{{'type': 'TextBox', 'content': '添加项标题'}}}},
+{{{{'type': 'TextBox', 'content': '单击此处添加标题'}}}}]
 
 这里内容项的数量是3，因为有'01,02,03'这三个固有的一些界面元素，不能修改，配合'单击此处输入你的项正文...'说明是一组内容项，那么这就是一个可以放3项内容的模板页。而不是8项内容。
 标题和项标题等不纳入计数。你需要根据这个信息，判断每一页的模板类型，以及适用的文本项数量。
 
 
 请输出一个json格式的结果，示例如下：
-[{{
+[{{{{
     "page": 1,
     "type": 1,
-    "item": None,
-}}, {{
+    "item": null,
+}}}}, {{{{
     "page": 2,
     "type": 2,
-    "item": None,
-}}, {{
+    "item": null,
+}}}}, {{{{
     "page": 3,
     "type": 3,
-    "item": None,
-}}, {{
+    "item": null,
+}}}}, {{{{
     "page": 4,
     "type": 4,
     "item": 3,
-}}, {{
+}}}}, {{{{
     "page": 5,
     "type": 5,
     "item": 4,
-}}]
+}}}}]
 """
 
     plan_ppt_prompt = """你是一个PPT设计师，用户会给你一个大纲，以及PPT模板的信息，包括了每一页的模板类型以及适用的文本项数量。
@@ -78,46 +81,57 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
 "type": 模板类型
 "item": 有多少文本项，你要根据这个来规划内容，例如如果有三项文本框，你可以认为必须放3项内容
 
-用户给出的每一页的结构，包括了每一页的标题、内容、图片、表格等元素，其中有一些是不能修改的，比如说01、02、03等，这是固有的一些界面元素，你不能修改，而有一些你可以修改，你需要进行判断区分。
+注意事项：
+1. 用户给出的每一页的结构，包括了每一页的标题、内容、图片、表格等元素，其中有一些是不能修改的，比如说01、02、03等，这是固有的一些界面元素，你不能修改，而有一些你可以修改，你需要进行判断区分。
+2. 你要注意合理地分配每一页模板，但是对于相同的内容，只需要选择某一个模板页，而不是每一类模板都使用一遍。不是所有的模板页都必须被使用，而是根据实际的内容来选择模板！
+4. 不要重复阐述相同的内容，只需要使用一种模板并设计计划即可！例如阐述`XXX安全性`，不要在多个页面重复阐述安全性，只需要选择一个页面阐述即可！相同模板类型的页面不要重复使用！
+5. 核心是根据内容选择模板类型与模板页，而不是对每个模板页都要适配内容！模板页允许重复使用。
 
-现在你需要基于用户给出的PPT内容大纲，以及每一页的模板类型和适用的文本项数量，规划这个PPT的内容，给出PPT的模板使用规划。请注意，
+现在你需要基于用户给出的PPT内容大纲，以及每一页的模板类型和适用的文本项数量，规划这个PPT的内容，给出PPT的模板使用规划，要满足注意事项中的要求。
+
+以下是用户给出的PPT设计计划的格式说明：
+page: 实际生成的界面页码
+template_page: 模板页码，注意模板页按照之前的要求是可以重复使用的
+template_type: 模板类型
+plan: 计划方案
+
 请输出一个json格式的结果，示例如下：
-[{{
+[{{{{
     "page": 1,
     "template_page": 1,
     ”template_type": 1,
     "plan": "需要填入标题内容"
-}}, {{
+}}}}, {{{{
     "page": 2,
     "template_page": 2,
     ”template_type": 2,
     "plan": "需要填入目录内容：引言\n第一章\n第二章\n第三章"
-}}, {{
+}}}}, {{{{
     "page": 3,
     "template_page": 3,
     ”template_type": 3,
     "plan": "需要填入子标题：引言；需要修改索引为0"
-}}, {{
+}}}}, {{{{
     "page": 4,
     "template_page": 4,
     ”template_type": 4,
     "plan": "需要填入引言的子标题内容，A，同时围绕主题A展开3项内容，满足顺序要求"
-}}, {{
+}}}}, {{{{
     "page": 5,
     "template_page": 15,
     ”template_type": 5,
     "content": "需要填入引言的子标题内容，B，同时围绕主题B展开3项内容，满足顺序要求。另外采用了图文模板，还需要插入三张图片"
-}}, {{
+}}}}, {{{{
     "page": 6,
     "template_page": 3,
     ”template_type": 3,
     "plan": "需要填入子标题：第一章"
-}}, {{
+}}}}, {{{{
     "page": 7,
     "template_page": 6,
     ”template_type": 4,
     "plan": "需要填入第一章的子标题内容，C，同时围绕主题C展开4项内容，按照并列关系"
-}}]
+}}}}]
     
 """
 
@@ -135,22 +149,29 @@ elements_info: 实际的spire.presentation代码元素
 最终要基于elements_info中的元素信息，替换对应的文本/图片/表格内容，你要知道每一个模板元素，同时你要区分哪些是要填充的，哪些是不需要填充的。
 
 用户给出的PPT设计计划的格式说明：
-模板类型: {template_type},
-计划: {plan}
+模板类型: 
+###
+{template_type}
+###
+
+计划: 
+###
+{plan}
+###
 ```
 
 你要基于用户的计划，完善其中的细节，最终能够较好地填充到当前页面的模板元素中，用户将对应地进行替换，最终能够得到一个完整的PPT页面。
 
 ```
 下面是一个输入的示例：
-elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}},
-{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}},
-{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}},
-{{'type': 'TextBox', 'content': '01'}},
-{{'type': 'TextBox', 'content': '02'}},
-{{'type': 'TextBox', 'content': '03'}},
-{{'type': 'TextBox', 'content': '添加项标题'}},
-{{'type': 'TextBox', 'content': '单击此处添加标题'}}]
+elements_info: [{{{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}}}},
+{{{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}}}},
+{{{{'type': 'TextBox', 'content': '单击此处输入你的项正文，文字是您思想的提炼，请尽量言简意赅的阐述观点，单击此处输入你的项正文'}}}},
+{{{{'type': 'TextBox', 'content': '01'}}}},
+{{{{'type': 'TextBox', 'content': '02'}}}},
+{{{{'type': 'TextBox', 'content': '03'}}}},
+{{{{'type': 'TextBox', 'content': '添加项标题'}}}},
+{{{{'type': 'TextBox', 'content': '单击此处添加标题'}}}}]
 
 模板类型: 文字内容页模板
 计划: 需要填入引言的子标题内容，"机器学习技术分类"，同时围绕主题"机器学习技术分类"展开3项内容，满足顺序要求
@@ -163,26 +184,33 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
 3. 重复1-2步骤，直到所有的文本框都填充完毕，并且满足了计划的要求
 
 你要注意的是界面元素中有一些是不能修改的，比如说01、02、03等，这可能是固有的一些界面元素，你不能修改，而有一些你可以修改，你需要进行判断区分。
+另外你要注意元素的含义，主要分为标题、小标题和内容，你要根据计划的要求，合理地填充内容，保证内容的完整性和连贯性，不要颠倒标题与内容！
+ - 例如`单击此处输入你的项正文`是内容，而`单击此处添加标题`是标题，你要根据计划的要求，合理地填充内容，保证内容的完整性和连贯性。
+
 对于文本框的数量你要进行判断，如果计划中的文本框数量大于实际的文本框数量，你需要修改计划，如果小于实际的文本框数量，你需要补充计划，最终你要确保每个文本框都被填充内容。
 当然考虑到有些文本框可能填充的内容需要较少，而有一些则需要较多的内容，你需要根据计划的要求，合理地填充内容，保证内容的完整性和连贯性。
 
+以下是输出字段说明：
+element_idx: 元素的索引，对应于elements_info中的元素在列表中的index
+content: 填充的内容
+
 请输出一个json格式的结果，示例如下：
-[{{
+[{{{{
     "element_idx": 1,
     ”content": "有监督学习‌：XXX"
-}}, {{
+}}}}, {{{{
     "element_idx": 2,
     ”content": "无监督学习：XXX"
-}}, {{
+}}}}, {{{{
     "element_idx": 3,
     ”content": "半监督学习：XXX"
-}}, {{
+}}}}, {{{{
     "element_idx": 7,
     ”content": "机器学习技术"
-}}, {{
+}}}}, {{{{
     "element_idx": 8,
     ”content": "机器学习技术分类"
-}}]
+}}}}]
 """
 
     @classmethod
@@ -213,15 +241,16 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
         except Exception as e:
             return {'code': RET.DATAERR, 'message': str(e), 'data': str(e)}
 
+        format_ppt_element_enums = "\n".join([f"{e[0]}: {e[1]}" for e in PPT_ELEMENT_ENUMS.items()])
+
         try:
             # Step 1: Analysis the PPT structure and elements
-            res_elements = model.chat(messages=[{
-                "role": "system",
-                "content": cls.element_analysis_prompt.format(ppt_elements_enum=PPT_ELEMENT_ENUMS)
-            }, {
-                "role": "user",
-                "content": "PPT模板结构：{}".format(ppt_structure)
-            }], stream=False)
+            analysis_prompt = cls.get_prompt(
+                prompt=cls.element_analysis_prompt.format(ppt_elements_enum=format_ppt_element_enums),
+                user_message="{user_message}")
+
+            analysis_chain = analysis_prompt | model
+            res_elements = analysis_chain.invoke({"user_message": "请输出PPT模板结构：{}".format(ppt_structure)}).content
             print(res_elements)
 
             res_elements = fetch_json(res_elements)
@@ -241,17 +270,15 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
             else:
                 return {'code': RET.DATAERR, 'message': '大纲不存在，请重新对话', 'data': '大纲不存在，请重新对话'}
 
-            ppt_elements_enum_format = ''
-            for key, value in PPT_ELEMENT_ENUMS.items():
-                ppt_elements_enum_format += "{key}: {value}\n".format(key=key, value=value)
+            plan_prompt = cls.get_prompt(
+                prompt=cls.plan_ppt_prompt.format(ppt_elements_enum=format_ppt_element_enums),
+                user_message="{user_message}")
 
-            res_plan = model.chat(messages=[{
-                "role": "system",
-                "content": cls.plan_ppt_prompt.format(ppt_elements_enum=ppt_elements_enum_format)
-            }, {
-                "role": "user",
-                "content": "PPT的大纲：{outline}\nPPT模板元素：{elements}\n".format(outline=outline, elements=res_elements)
-            }], stream=False)
+            plan_chain = plan_prompt | model
+
+            res_plan = plan_chain.invoke(
+                {"user_message": "PPT的大纲：{outline}\nPPT模板元素：{elements}\n".format(outline=outline,
+                                                                                        elements=res_elements)}).content
 
             print(res_plan)
 
@@ -269,22 +296,50 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
                         continue
                     elif key == 'elements':
                         formatted_element += "elements: ["
-                        for e in value:
-                            formatted_element += "{type}: {content}\n".format(type=e['type'], content=e['content'])
+                        for i, e in enumerate(value):
+                            formatted_element += "index: {index} | {type}: {content}\n".format(index=i, type=e['type'], content=e['content'])
                         formatted_element += "]\n"
+
                     else:
                         formatted_element += "{key}: {value}\n".format(key=key, value=value)
 
-                res_generation = model.chat(messages=[{
-                    "role": "system",
-                    "content": cls.single_ppt_generation.format(ppt_element=ppt_structure[p['template_page'] - 1],
-                                                                template_type=PPT_ELEMENT_ENUMS[p['template_type']],
-                                                                plan=p['plan'])
-                }, {
-                    "role": "user",
-                    "content": "当前页面的模板元素: {element}\n模板类型:{template_type}\n计划: {plan}".format(
-                        element=formatted_element, template_type=PPT_ELEMENT_ENUMS[p['template_type']], plan=p['plan'])
-                }], stream=False)
+                # Document exists, then add the document information
+
+                ppt_element = str(ppt_structure[p['template_page'] - 1]).replace('{', '{{').replace('}', '}}')
+                template_type = PPT_ELEMENT_ENUMS[p['template_type']]
+                plan = p['plan']
+                if ppt['gen_type'] == 0:
+                    gen_prompt = cls.get_prompt(
+                        prompt=cls.single_ppt_generation.format(ppt_element=ppt_element,
+                                                                template_type=template_type,
+                                                                plan=plan),
+                        user_message="{user_message}")
+                    gen_chain = gen_prompt | model
+
+                    res_generation = gen_chain.invoke({"user_message": "当前页面的模板元素: {element}\n模板类型:{template_type}\n计划: {plan}".format(
+                            element=formatted_element, template_type=template_type, plan=plan)}).content
+                # Document exists, then add the document information
+                elif ppt['gen_type'] == 1:
+                    vector_path = ppt['vector_path']
+                    related = PptChatDocumentService.search_documents(vector_path, plan, limit=2)
+                    related = "\n".join([r.page_content for r in related])
+                    gen_prompt = cls.get_prompt(
+                        prompt=cls.single_ppt_generation.format(ppt_element=ppt_element,
+                                                                template_type=template_type,
+                                                                plan=plan),
+                        user_message="{user_message}")
+                    gen_chain = gen_prompt | model
+
+                    res_generation = gen_chain.invoke({"user_message":
+                        "当前页面的模板元素: {element}\n模板类型:{template_type}\n计划: {plan}\n相关的文档材料：{document}\n在填充时结合文档材料与计划进行实施。".format(
+                            element=formatted_element,
+                            template_type=template_type,
+                            plan=plan,
+                            document=related)}).content
+                else:
+                    return {'code': RET.DATAERR, 'message': 'PPT类型错误', 'data': 'PPT类型错误'}
+
+
 
                 print(res_generation)
 
@@ -292,7 +347,10 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
                 res_generation = json.loads(res_generation)
 
                 # 生成PPT页
-                ppt_generator.generate_ppt(p['template_page'] - 1, res_generation)
+                try:
+                    ppt_generator.generate_ppt(p['template_page'] - 1, res_generation)
+                except Exception as e:
+                    loggings.exception(1, e)
 
             # 保存PPT
             ppt_save_id = GenerateID.create_random_id()
@@ -328,3 +386,8 @@ elements_info: [{{'type': 'TextBox', 'content': '单击此处输入你的项正�
             db.session.rollback()
             loggings.exception(1, e)
             return {'code': RET.DBERR, 'message': str(e), 'data': str(e)}
+
+    @classmethod
+    def get_prompt(cls, prompt, user_message: str) -> ChatPromptTemplate:
+        return ChatPromptTemplate.from_messages([("system", prompt), ("user", user_message)])
+
