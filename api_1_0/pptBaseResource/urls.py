@@ -12,7 +12,7 @@ api = Api(pptbase_blueprint)
 api.add_resource(PptBaseResource, '/pptBase/<ppt_id>', '/pptBase', endpoint='PptBase')
 
 
-@pptbase_blueprint.route('/download-ppt', methods=['GET'], endpoint='DownlodePpt')
+@pptbase_blueprint.route('/download-ppt', methods=['GET'], endpoint='DownloaderPpt')
 def download_ppt():
     return PptBaseOtherResource.download_ppt()
 
@@ -20,3 +20,4 @@ def download_ppt():
 @pptbase_blueprint.route('/ppt-chat/list', methods=['GET'], endpoint='PptChatList')
 def get_chat_list():
     return PptBaseOtherResource.get_chat_list()
+
