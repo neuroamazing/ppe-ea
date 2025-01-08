@@ -51,3 +51,7 @@ def init_router(app):
     # apiKey blueprint register
     from api_1_0.apiKeyResource import apikey_blueprint
     app.register_blueprint(apikey_blueprint, url_prefix="/api_1_0")
+
+    # document blueprint register
+    from api_1_0.documentResource import document_blueprint
+    app.register_blueprint(document_blueprint, url_prefix="/api_1_0")

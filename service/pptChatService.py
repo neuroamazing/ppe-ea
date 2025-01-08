@@ -40,6 +40,36 @@ class PptChatService(PptChatController):
     title_prompt = "请为以下内容起一个标题来概括这段对话，标题要比较简洁明了。以下输入都是在创建一个PPT框架的背景下的。最终直接输出这个标题即可。"
 
     @classmethod
+    def chat_ppt_framework(cls, **kwargs):
+        if kwargs.get('ppt_id') is None:
+            return {'code': RET.PARAMERR, 'message': 'ppt_id is required', 'data': {}}
+
+        files = kwargs.get('files')
+        has_file = files is not None and len(files) > 0
+
+        res_ppt = PptBaseController.get(ppt_id=kwargs.get('ppt_id'))
+        if res_ppt['code'] != RET.OK or len(res_ppt['data']) != 1:
+            return {'code': RET.DATAERR, 'message': 'PPT not found', 'data': {}}
+        ppt = res_ppt['data'][0]
+        if ppt['gen_type']:
+            if has_file is False:
+                if ppt['gen_type'] == 0:
+                    return cls.chat_ppt_framework_basic(**kwargs)
+                if ppt['gen_type'] == 1:
+                    from service.pptChatDocumentService import PptChatDocumentService
+                    return PptChatDocumentService.chat_ppt_framework_with_document(**kwargs)
+            else:
+                from service.pptChatDocumentService import PptChatDocumentService
+                return PptChatDocumentService.chat_ppt_framework_with_document(**kwargs)
+
+        else:
+            if has_file is False:
+                return cls.chat_ppt_framework_basic(**kwargs)
+            else:
+                from service.pptChatDocumentService import PptChatDocumentService
+                return PptChatDocumentService.chat_ppt_framework_with_document(**kwargs)
+
+    @classmethod
     def chat_ppt_framework_basic(cls, **kwargs):
         """
             用户输入较短的文字，生成ppt的文字框架
@@ -57,7 +87,7 @@ class PptChatService(PptChatController):
         chat_history = cls.get_chat_history(ppt_id=kwargs.get('ppt_id'))
         # First chat
         if len(chat_history['data']) == 0:
-            prompt = ChatPromptTemplate.from_messages(cls.get_prompt(cls.basic_prompt,"{user_input}"))
+            prompt = ChatPromptTemplate.from_messages(cls.get_prompt(cls.basic_prompt, "{user_input}"))
 
             chain = prompt | model
 
@@ -132,7 +162,19 @@ class PptChatService(PptChatController):
                     else:
                         ppt_base_model = db.session.query(PptBase).filter(PptBase.ppt_id == ppt_id)
                         ppt_base_info = ppt_base_model.first()
-                        ppt_base_model.update({'outline': fetch_json(total_response)})
+
+                        if ppt_base_info.title is None:
+                            title = cls.get_title(content, model)
+                            # 去除标题首位双引号
+                            if title.startswith('"') and title.endswith('"'):
+                                title = title[1:-1]
+                            ppt_base_model.update({'title': title})
+
+                        if ppt_base_info.chat_root_id is None:
+                            chat_root_id = GenerateID.create_random_id()
+                            ppt_base_model.update({'chat_root_id': chat_root_id})
+
+                        ppt_base_model.update({'outline': fetch_json(total_response), 'status': 0, 'gen_type': 0})
                         chat_root_id = ppt_base_info.chat_root_id
                         chat_id = GenerateID.create_random_id()
                         ppt_chat_model = PptChat(
@@ -183,6 +225,8 @@ class PptChatService(PptChatController):
             return {'code': RET.DATAERR, 'message': 'PPT not found', 'data': []}
         ppt_base = res_ppt_base['data'][0]
 
+        if ppt_base['chat_root_id'] is None:
+            return {'code': RET.DATAERR, 'message': 'Chat history not found', 'data': []}
         res_ppt_chat = cls.get(chat_parent_id=ppt_base['chat_root_id'])
         if res_ppt_chat['code'] != RET.OK:
             return res_ppt_chat

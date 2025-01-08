@@ -17,7 +17,7 @@ class PptChatOtherResource(Resource):
         kwargs = json.loads(content)
         kwargs = commons.put_remove_none(**kwargs)
 
-        res = PptChatService.chat_ppt_framework_basic(**kwargs)
+        res = PptChatService.chat_ppt_framework(**kwargs)
         return res
 
     @classmethod
@@ -38,7 +38,7 @@ class PptChatOtherResource(Resource):
         # kwargs = commons.put_remove_none(**kwargs)
 
         parser = reqparse.RequestParser()
-        parser.add_argument('ppt_id', location='form', required=False, help='ppt_id参数类型不正确或缺失')
+        parser.add_argument('ppt_id', location='form', required=True, help='ppt_id参数类型不正确或缺失')
         parser.add_argument('content', location='form', required=True, help='content参数类型不正确或缺失')
 
         kwargs = parser.parse_args()
@@ -49,3 +49,5 @@ class PptChatOtherResource(Resource):
 
         res = PptChatDocumentService.chat_ppt_framework_with_document(**kwargs)
         return res
+
+

@@ -232,7 +232,10 @@ content: 填充的内容
         template = template['data'][0]
         template_path = os.path.join(cls.base_dir, template['location'])
 
-        ppt_structure = ppt_structure_parser(template_path)
+        try:
+            ppt_structure = ppt_structure_parser(template_path)
+        except Exception as e:
+            return {'code': RET.DATAERR, 'message': 'Template not found!', 'data': 'Template not found!'}
 
         ppt_generator = PPTGeneration(template_path)
 
@@ -371,7 +374,7 @@ content: 填充的内容
                 gen_id=gen_id,
                 ppt_id=ppt_id,
                 template_id=template_id,
-                location=os.path.join('upload', 'generation', user_id, "{}.pptx".format(ppt_save_id)),
+                location=os.path.join('uploads', 'generation', user_id, "{}.pptx".format(ppt_save_id)),
             )
 
             db.session.add(ppt_gen_model)

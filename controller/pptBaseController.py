@@ -29,7 +29,7 @@ class PptBaseController(PptBase):
                 user_id=kwargs.get('user_id'),
                 title=kwargs.get('title'),
                 ppt_location=kwargs.get('ppt_location'),
-                doc_location=kwargs.get('doc_location'),
+                doc_info=kwargs.get('doc_info'),
                 status=kwargs.get('status'),
                 gen_type=kwargs.get('gen_type'),
                 create_time=kwargs.get('create_time'),
@@ -67,8 +67,8 @@ class PptBaseController(PptBase):
                     filter_list.append(cls.title == kwargs.get('title'))
                 if kwargs.get('ppt_location'):
                     filter_list.append(cls.ppt_location == kwargs.get('ppt_location'))
-                if kwargs.get('doc_location'):
-                    filter_list.append(cls.doc_location == kwargs.get('doc_location'))
+                if kwargs.get('doc_info'):
+                    filter_list.append(cls.doc_info == kwargs.get('doc_info'))
                 if kwargs.get('status') is not None:
                     filter_list.append(cls.status == kwargs.get('status'))
                 if kwargs.get('gen_type') is not None:
@@ -115,8 +115,8 @@ class PptBaseController(PptBase):
                     filter_list.append(cls.title == kwargs.get('title'))
                 if kwargs.get('ppt_location'):
                     filter_list.append(cls.ppt_location == kwargs.get('ppt_location'))
-                if kwargs.get('doc_location'):
-                    filter_list.append(cls.doc_location == kwargs.get('doc_location'))
+                if kwargs.get('doc_info'):
+                    filter_list.append(cls.doc_info == kwargs.get('doc_info'))
                 if kwargs.get('status') is not None:
                     filter_list.append(cls.status == kwargs.get('status'))
                 if kwargs.get('gen_type') is not None:
@@ -193,7 +193,7 @@ class PptBaseController(PptBase):
                 user_id=param_dict.get('user_id'),
                 title=param_dict.get('title'),
                 ppt_location=param_dict.get('ppt_location'),
-                doc_location=param_dict.get('doc_location'),
+                doc_info=param_dict.get('doc_info'),
                 status=param_dict.get('status'),
                 gen_type=param_dict.get('gen_type'),
                 create_time=param_dict.get('create_time'),

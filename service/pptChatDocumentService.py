@@ -15,6 +15,7 @@ from langchain_community.document_loaders import PyPDFLoader, UnstructuredPowerP
 from langchain_community.vectorstores import Chroma
 from langchain_core.prompts import PromptTemplate, ChatPromptTemplate, MessagesPlaceholder
 
+from controller.documentController import DocumentController
 from controller.pptBaseController import PptBaseController
 from controller.pptChatController import PptChatController
 from llm.embedding import LLMFactory
@@ -119,24 +120,11 @@ class PptChatDocumentService(PptChatController):
     请输出一个json格式的结果，结构包裹在```json```标签中。如果有其他的说明性文字需要放在标签之外。适当给一些说明文字。
     """
 
-
-
     @classmethod
-    def split_document(cls, file):
+    def split_document(cls, doc_location):
         # Load Document
-        suffix = file.filename.split('.')[-1]
-
-        from flask import g
-        user_id = g.user['user_id']
-
-        file_stream = file.stream.read()
-        db_save_path = f'{cls.upload_dir}/{user_id}/{file.filename.split(".")[-2]}.{suffix}'
-        os.makedirs(f'{cls.upload_dir}/{user_id}', exist_ok=True)
-        if os.path.exists(db_save_path):
-            db_save_path = f'{cls.upload_dir}/{user_id}/{GenerateID.create_random_id()}.{suffix}'
-
-        with open(db_save_path, 'wb') as f:
-            f.write(file_stream)
+        suffix = doc_location.split('.')[-1]
+        db_save_path = os.path.join(cls.basic_dir, doc_location)
 
         # Document Split
         if suffix in ['doc', 'docx']:
@@ -225,7 +213,35 @@ class PptChatDocumentService(PptChatController):
         from flask import g
         user_id = g.user['user_id']
         content = kwargs.get('content')
-        file = kwargs.get('file')
+        files = kwargs.get('files')
+
+        try:
+            # file is same in history
+            is_same = True
+
+            if files is not None:
+                files = [f['doc_id'] for f in files]
+
+            res_ppt = PptBaseController.get(ppt_id=kwargs.get('ppt_id'))
+            if res_ppt['code'] != RET.OK:
+                return Response(f"event: error\ndata: {json.dumps({'error': 'PPT not found'})}\n\n",
+                                mimetype="text/event-stream",
+                                headers={})
+
+            res_ppt = res_ppt['data'][0]
+            file_info = res_ppt['doc_info']
+            if file_info is None:
+                file_list = []
+            else:
+                file_list = json.loads(file_info)
+
+            for file in files:
+                if file not in file_list:
+                    is_same = False
+                    break
+        except Exception as e:
+            return Response({'code': RET.DATAERR, 'message': str(e), 'data': str(e)}, mimetype="text/event-stream",
+                            headers={})
 
         try:
             model = LLMService.get_model()
@@ -235,39 +251,71 @@ class PptChatDocumentService(PptChatController):
 
         chat_history = PptChatService.get_chat_history(ppt_id=kwargs.get('ppt_id'))
 
-        document, document_save_path = cls.split_document(file)
-        if document is None:
-            return Response({'code': RET.DATAERR, 'message': 'Unsupported file format', 'data': {}},
-                            mimetype="text/event-stream", headers={})
+        if not is_same:
+            documents = []
+            for doc_id in files:
+                doc_info = DocumentController.get(doc_id=doc_id)
+                if doc_info['code'] != RET.OK or doc_info['totalCount'] != 1:
+                    continue
+                doc_info = doc_info['data'][0]
+                split, document_save_path = cls.split_document(doc_info['doc_location'])
+                if split is None:
+                    return Response({'code': RET.DATAERR, 'message': 'Unsupported file format', 'data': {}},
+                                    mimetype="text/event-stream", headers={})
+                documents.extend(split)
 
-        # First chat
-        if len(chat_history['data']) == 0:
-            # import threading
-            # threading.Thread(target=cls.initialize_rag_retriever, args=(document, vector_save_path)).start()
-            vector_db_path = f'{cls.vector_dir}/{user_id}/{GenerateID.create_random_id()}'
-            cls.initialize_rag_retriever(document, vector_db_path)
+            # First chat
+            if len(chat_history['data']) == 0:
+                vector_db_path = os.path.join('db', 'vectors', f'{user_id}', f'{GenerateID.create_random_id()}')
+                vector_save_path = os.path.join(cls.basic_dir, vector_db_path)
 
-            abstract = cls.get_whole_file_outline(document)
+                import threading
+                threading.Thread(target=cls.initialize_rag_retriever, args=(documents, vector_save_path)).start()
 
-            prompt = cls.get_prompt(cls.basic_prompt.format(abstract=abstract),"{user_input}")
-            prompt = ChatPromptTemplate.from_messages(prompt)
-            chain = prompt | model
+                # cls.initialize_rag_retriever(documents, vector_db_path)
 
-            response = chain.stream({"user_input": content})
+                abstract = cls.get_whole_file_outline(documents)
+
+                prompt = cls.get_prompt(cls.basic_prompt.format(abstract=abstract), "{user_input}")
+                prompt = ChatPromptTemplate.from_messages(prompt)
+                chain = prompt | model
+
+                response = chain.stream({"user_input": content})
+
+            # update vector db
+            else:
+                vector_db_path = res_ppt['vector_path']
+                if vector_db_path is None:
+                    vector_db_path = os.path.join('db', 'vectors', f'{user_id}', f'{GenerateID.create_random_id()}')
+
+                vector_save_path = os.path.join(cls.basic_dir, vector_db_path)
+                cls.initialize_rag_retriever(documents, vector_save_path)
+
+                related = cls.search_documents(vector_save_path, content, limit=2)
+                related = "\n".join([r.page_content for r in related])
+                history = [('system', cls.basic_prompt)]
+                for chat in chat_history['data']:
+                    history.append(('user', chat['content']))
+                    history.append(('system', chat['response']))
+
+                prompt = ChatPromptTemplate.from_messages(
+                    [
+                        MessagesPlaceholder(variable_name="history"),
+                        ("system", cls.modify_prompt.format(related=related)),
+                        ("user", "用户输入：{user_input}"),
+                    ]
+                )
+                chain = prompt | model
+                response = chain.stream({"user_input": content, "history": history})
 
         else:
-            res_ppt = PptBaseController.get(ppt_id=kwargs.get('ppt_id'))
-            if res_ppt['code'] != RET.OK:
-                return Response(f"event: error\ndata: {json.dumps({'error': 'PPT not found'})}\n\n", mimetype="text/event-stream",
-                                headers={})
-
-            res_ppt = res_ppt['data'][0]
-            abstract = res_ppt['abstract']
             vector_db_path = res_ppt['vector_path']
+            if vector_db_path is None:
+                vector_db_path = os.path.join('db', 'vectors', f'{user_id}', f'{GenerateID.create_random_id()}')
 
-            vector_db_path = os.path.join(cls.basic_dir, vector_db_path)
+            vector_save_path = os.path.join(cls.basic_dir, vector_db_path)
 
-            related = cls.search_documents(vector_db_path, content, limit=2)
+            related = cls.search_documents(vector_save_path, content, limit=2)
             related = "\n".join([r.page_content for r in related])
             history = [('system', cls.basic_prompt)]
             for chat in chat_history['data']:
@@ -321,7 +369,7 @@ class PptChatDocumentService(PptChatController):
                             user_id=user_id,
                             title=title,
                             outline=fetch_json(total_response),
-                            doc_location=document_save_path,
+                            doc_info=json.dumps(files),
                             abstract=abstract,
                             vector_path=vector_db_path,
                             status=0,
@@ -342,7 +390,25 @@ class PptChatDocumentService(PptChatController):
                     else:
                         ppt_base_model = db.session.query(PptBase).filter(PptBase.ppt_id == ppt_id)
                         ppt_base_info = ppt_base_model.first()
-                        ppt_base_model.update({'outline': fetch_json(total_response)})
+
+                        if ppt_base_info.title is None:
+                            title = PptChatService.get_title(content, model)
+                            # 去除标题首位双引号
+                            if title.startswith('"') and title.endswith('"'):
+                                title = title[1:-1]
+                            ppt_base_model.update({'title': title})
+
+                        if ppt_base_info.chat_root_id is None:
+                            chat_root_id = GenerateID.create_random_id()
+                            ppt_base_model.update({'chat_root_id': chat_root_id})
+
+                        if ppt_base_info.doc_info is None or is_same is False:
+                            ppt_base_model.update({'doc_info': json.dumps(files)})
+
+                        if ppt_base_info.vector_path is None:
+                            ppt_base_model.update({'vector_path': vector_db_path})
+
+                        ppt_base_model.update({'outline': fetch_json(total_response), 'status': 0, 'gen_type': 1})
                         chat_root_id = ppt_base_info.chat_root_id
                         chat_id = GenerateID.create_random_id()
                         ppt_chat_model = PptChat(
@@ -369,7 +435,6 @@ class PptChatDocumentService(PptChatController):
 
         return Response(stream_with_context(generate()), mimetype="text/event-stream", headers=headers)
 
-
     @classmethod
     def search_documents(cls, path, query, limit=2):
         embedding_model = LLMFactory.get_embedding(current_app.config['EMBEDDING_MODEL'],
@@ -378,7 +443,6 @@ class PptChatDocumentService(PptChatController):
         vectordb = Chroma(persist_directory=path, embedding_function=embedding_model)
         docs = vectordb.similarity_search(query, k=limit)
         return docs
-
 
     @classmethod
     def get_prompt(cls, prompt, user_message: str) -> list:
