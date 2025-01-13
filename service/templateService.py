@@ -120,11 +120,12 @@ class TemplateService(TemplateController):
     def look_ppt_templates(cls, **kwargs: dict) -> dict:
         """
         查看 PPT 模板
-        :param kwargs: 包含 user_id, page, per_page 的参数字典
+        :param kwargs: 包含  page, per_page 的参数字典
         :return: 结果字典
         """
         try:
-            user_id = kwargs.get('user_id')
+            from flask import g
+            user_id = g.user['user_id']
             page = int(kwargs.get('page', 1))  # 默认第1页
             per_page = int(kwargs.get('per_page', 10))  # 默认每页10条
 
