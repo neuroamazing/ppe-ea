@@ -39,11 +39,12 @@ class Settings(object):
         cls.HOST = cls.CONFIG['DATABASE']['host']
         cls.PORT = cls.CONFIG['DATABASE']['port']
         cls.DATABASE = cls.CONFIG['DATABASE']['database']
+        cls.POOL_RECYCLE = cls.CONFIG['DATABASE']['pool_recycle']
 
         cls.SQLALCHEMY_DATABASE_URI = '{}+{}://{}:{}@{}:{}/{}?charset=utf8'.format(
             cls.DIALECT, cls.DRIVER, cls.USERNAME, parse.quote_plus(cls.PASSWORD), cls.HOST, cls.PORT, cls.DATABASE)
 
-        cls.SQLALCHEMY_TRACK_MODIFICATIONS = cls.CONFIG.getboolean('DATABASE', 'sqlalchemy_track_modifications')
+        cls.SQLALCHEMY_ENGINE_OPTIONS = {"pool_recycle": int(cls.POOL_RECYCLE)}
 
         # 数据库池的大小。 默认与数据库引擎的值相同 (通常为 5)
         cls.SQLALCHEMY_POOL_SIZE = int(cls.CONFIG['DATABASE']['sqlalchemy_pool_size'])
@@ -63,4 +64,3 @@ class Settings(object):
         cls.EMBEDDING_MODEL = cls.CONFIG['EMBEDDING']['embedding_model']
         cls.EMBEDDING_API_KEY = cls.CONFIG['EMBEDDING']['embedding_api_key']
         return cls
-
