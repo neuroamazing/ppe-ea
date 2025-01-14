@@ -10,10 +10,13 @@ PPT-EA 是一款基于 LLM 的 PPT 生成工具，可以快速生成自然语言
 
 #### 软件架构
 软件架构说明：
-![后端执行流程](.docs/pic/backend_process.png)
+
+![后端执行流程](.docs/pic/backend_process.png) 
 
 软件模块说明：
+
 ![功能模块流程](.docs/pic/modules.png)
+
 包含了以下模块：
 - 用户管理
   - 用户注册
@@ -47,12 +50,14 @@ PPT-EA 是一款基于 LLM 的 PPT 生成工具，可以快速生成自然语言
   - PPT下载
 
 PPT生成框架流程图：
+
 ![PPT生成框架流程图](.docs/pic/framework_process.png)
 
 流程中会基于是否包含文档进行不同的PPT生成流程，如果包含文档则会进行文档嵌入，否则会进行普通框架生成。
 文档嵌入在第一次对话生成时会创建词向量数据库并保存至本地，后续的修改与生成会基于向量数据库进行文档嵌入，提供额外信息。
 
 PPT生成模板流程图：
+
 ![PPT生成模板流程图](.docs/pic/generation_process.png)
 
 首先系统会对PPT模板进行结构分析，解析每一页的元素与内容，然后根据PPT框架生成的内容生成PPT替换计划。
