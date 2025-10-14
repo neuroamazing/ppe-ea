@@ -2,7 +2,7 @@
 
 #### 介绍
 PPT-EA 是一款基于 LLM 的 PPT 生成工具，可以快速生成自然语言对话的 PPT 模板，并智能填充和修改 PPT 内容。
-
+![img.png](.docs/pic/ppt_generation.png)
 #### 软件特点
 - 支持自然语言对话生成PPT框架与PPT生成任务
 - 支持文档嵌入，基于文档生成PPT框架与PPT生成任务
@@ -75,11 +75,13 @@ Web框架：Flask
 
 #### 安装教程
 
-1.  安装依赖库
+1. 安装依赖库
     ```shell
     pip install -r requirements.txt
     ```
-2.  配置文件
+2. 导入数据库文件，数据库文件存储在 `deploy/ppt_ea.sql` 中
+
+3. 配置文件
 
     在文件 `config/develop_config.conf` 中修改数据库配置信息
     ```shell
@@ -99,7 +101,7 @@ Web框架：Flask
     embedding_api_key = xxx
     ```
     
-3.  启动服务
+4. 启动服务
     ```shell
     python manage.py
     ```
@@ -135,3 +137,15 @@ Web框架：Flask
 │  └─templates
 └─utils               # 工具类
 ```
+
+#### 界面说明
+1. 模板管理（提供PPT模板）  
+![模板管理](.docs/pic/template_management.png)
+2. PPT生成（输入需求，生成PPT）  
+![img.png](.docs/pic/ppt_generation.png)
+3. 文档嵌入（能够基于用户提供的文档作为知识库，进行PPT生成）  
+![文档嵌入](.docs/pic/document_embedding.png)
+4. PPT下载界面  
+![PPT下载界面](.docs/pic/ppt_download.png)
+5. 生成结果示例
+![生成结果示例](.docs/pic/result_0.png)
