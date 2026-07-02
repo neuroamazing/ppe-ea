@@ -1,0 +1,20 @@
+- name: verifyMail删除接口
+  request:
+    method: delete
+    url: /api_1_0/verifyMail
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      mail_verify_id: 
+      mail_verify_code: 
+      mail: 
+      is_deleted: 
+      create_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

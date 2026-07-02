@@ -1,0 +1,16 @@
+-
+  module_name: verifyCodeService
+  class_name: verifyCodeService
+  function_name: xxx
+  params:
+      auto_id: 
+      verify_code_id: 
+      verify_code: 
+      is_deleted: 
+      create_time: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    

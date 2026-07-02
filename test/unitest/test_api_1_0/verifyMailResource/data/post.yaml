@@ -1,0 +1,22 @@
+- name: verifyMail添加接口
+  request:
+    method: post
+    url: /api_1_0/verifyMail
+    headers:
+      token: token
+    data:
+      auto_id: 
+      mail_verify_id: 
+      mail_verify_code: 
+      mail: 
+      is_deleted: 
+      create_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+    - eq:
+        - code
+        - "2000"
+    

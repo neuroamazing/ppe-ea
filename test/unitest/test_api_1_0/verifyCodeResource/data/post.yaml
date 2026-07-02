@@ -1,0 +1,21 @@
+- name: verifyCode添加接口
+  request:
+    method: post
+    url: /api_1_0/verifyCode
+    headers:
+      token: token
+    data:
+      auto_id: 
+      verify_code_id: 
+      verify_code: 
+      is_deleted: 
+      create_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+    - eq:
+        - code
+        - "2000"
+    

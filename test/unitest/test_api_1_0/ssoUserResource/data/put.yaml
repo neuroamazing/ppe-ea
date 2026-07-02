@@ -1,0 +1,30 @@
+- name: ssoUser修改接口
+  request:
+    method: put
+    url: /api_1_0/ssoUser
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      user_id: 
+      role_id: 
+      account: 
+      password: 
+      user_name: 
+      email: 
+      phone: 
+      valid_type: 
+      user_type: 
+      open_id: 
+      head_pic: 
+      status: 
+      is_deleted: 
+      create_time: 
+      update_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

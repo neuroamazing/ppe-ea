@@ -1,0 +1,22 @@
+- name: pptGen修改接口
+  request:
+    method: put
+    url: /api_1_0/pptGen
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      gen_id: 
+      ppt_id: 
+      template_id: 
+      location: 
+      create_time: 
+      update_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    
