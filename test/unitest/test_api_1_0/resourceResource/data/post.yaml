@@ -1,0 +1,23 @@
+- name: resource添加接口
+  request:
+    method: post
+    url: /api_1_0/resource
+    headers:
+      token: token
+    data:
+      auto_id: 
+      resource_id: 
+      user_id: 
+      location: 
+      resource_type: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+    - eq:
+        - code
+        - "2000"
+    

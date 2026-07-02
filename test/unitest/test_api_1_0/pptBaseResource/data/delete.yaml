@@ -1,0 +1,25 @@
+- name: pptBase删除接口
+  request:
+    method: delete
+    url: /api_1_0/pptBase
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      ppt_id: 
+      chat_root_id: 
+      user_id: 
+      title: 
+      ppt_location: 
+      doc_location: 
+      status: 
+      gen_type: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

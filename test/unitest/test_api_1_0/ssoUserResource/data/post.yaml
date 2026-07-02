@@ -1,0 +1,32 @@
+- name: ssoUser添加接口
+  request:
+    method: post
+    url: /api_1_0/ssoUser
+    headers:
+      token: token
+    data:
+      auto_id: 
+      user_id: 
+      role_id: 
+      account: 
+      password: 
+      user_name: 
+      email: 
+      phone: 
+      valid_type: 
+      user_type: 
+      open_id: 
+      head_pic: 
+      status: 
+      is_deleted: 
+      create_time: 
+      update_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+    - eq:
+        - code
+        - "2000"
+    

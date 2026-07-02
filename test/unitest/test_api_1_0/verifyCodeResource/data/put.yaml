@@ -1,0 +1,19 @@
+- name: verifyCode修改接口
+  request:
+    method: put
+    url: /api_1_0/verifyCode
+    headers:
+      content-type: application/json
+    data:
+      auto_id: 
+      verify_code_id: 
+      verify_code: 
+      is_deleted: 
+      create_time: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+
+    

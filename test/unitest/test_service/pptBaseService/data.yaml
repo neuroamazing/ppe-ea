@@ -1,0 +1,22 @@
+-
+  module_name: pptBaseService
+  class_name: pptBaseService
+  function_name: xxx
+  params:
+      auto_id: 
+      ppt_id: 
+      chat_root_id: 
+      user_id: 
+      title: 
+      ppt_location: 
+      doc_location: 
+      status: 
+      gen_type: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    

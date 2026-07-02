@@ -1,0 +1,27 @@
+- name: pptBase添加接口
+  request:
+    method: post
+    url: /api_1_0/pptBase
+    headers:
+      token: token
+    data:
+      auto_id: 
+      ppt_id: 
+      chat_root_id: 
+      user_id: 
+      title: 
+      ppt_location: 
+      doc_location: 
+      status: 
+      gen_type: 
+      create_time: 
+      is_deleted: 
+
+  validate:
+    - eq:
+        - status_code
+        - 200
+    - eq:
+        - code
+        - "2000"
+    

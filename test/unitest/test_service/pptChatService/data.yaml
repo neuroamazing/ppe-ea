@@ -1,0 +1,18 @@
+-
+  module_name: pptChatService
+  class_name: pptChatService
+  function_name: xxx
+  params:
+      auto_id: 
+      chat_parent_id: 
+      chat_id: 
+      content: 
+      response: 
+      doc_location: 
+      create_time: 
+
+  validate:
+    - eq:
+        - code
+        - "2000"
+    
